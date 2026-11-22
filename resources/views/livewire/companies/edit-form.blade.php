@@ -44,6 +44,34 @@
                         </div>
                     </form>
 
+                    @if ($isSuperAdmin)
+                        @php($trialCompany = \App\Models\Company::findOrFail($editingCompanyId))
+                        @if ($trialCompany->is_trial)
+                            <section class="mt-6 rounded-2xl border border-status-warn-line bg-status-warn-bg p-4">
+                                <h3 class="font-semibold text-brand-navy">Periodo de prueba</h3>
+                                <p class="mt-2 text-sm text-surface-muted">
+                                    @if ($trialCompany->trial_ends_at)
+                                        La prueba {{ $trialCompany->trial_ends_at->isPast() ? 'venció' : 'vence' }} el {{ $trialCompany->trial_ends_at->timezone($trialCompany->timezone)->format('d/m/Y H:i') }}.
+                                    @endif
+                                    Amplía la prueba o activa la empresa como cliente. Ambas opciones conservan todos sus datos.
+                                </p>
+                                <form wire:submit="extendTrial" class="mt-4 space-y-3">
+                                    <flux:input type="date" label="Nuevo fin de prueba" wire:model="trialExtensionDate" required />
+                                    <p class="text-xs text-surface-muted">La prueba termina al finalizar el día elegido, según la zona horaria de la empresa. Si estaba suspendida, se reactiva.</p>
+                                    <button type="submit" class="btn-outline" wire:loading.attr="disabled" wire:target="extendTrial,activateAfterTrial">Ampliar prueba</button>
+                                </form>
+                                <div class="mt-5 border-t border-surface-line pt-4">
+                                    <p class="mb-3 text-sm text-surface-muted">Como cliente, deja de aplicar el vencimiento de prueba. No registra un pago ni modifica los productos contratados.</p>
+                                    <button type="button" class="btn-primary" wire:click="activateAfterTrial" wire:loading.attr="disabled" wire:target="extendTrial,activateAfterTrial">Activar como cliente</button>
+                                </div>
+                                @error('trialActivation') <p class="form-error mt-2">{{ $message }}</p> @enderror
+                            </section>
+                        @endif
+                        @if (in_array(session('status'), ['Empresa activada. El periodo de prueba ha finalizado y sus datos se conservan.', 'Prueba ampliada. La empresa está activa hasta el nuevo vencimiento.'], true))
+                            <p role="status" class="mt-4 rounded-xl border border-status-rest-line bg-status-rest-bg p-3 text-sm text-status-rest-text">{{ session('status') }}</p>
+                        @endif
+                    @endif
+
                     @if ($isSuperAdmin && $editingAdministratorId)
                         <section class="mt-6 rounded-2xl border border-surface-line bg-surface-bg p-4">
                             <h3 class="font-semibold text-brand-navy">Acceso del administrador</h3>

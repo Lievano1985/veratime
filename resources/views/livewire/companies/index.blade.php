@@ -30,6 +30,7 @@ new class extends Component {
     public bool $showDeleteDrawer = false;
     public bool $showEditDrawer = false;
     public ?int $editingCompanyId = null;
+    public string $trialExtensionDate = '';
     public ?int $deletingCompanyId = null;
     public ?string $temporaryPassword = null;
     public string $companySearch = '';
@@ -161,6 +162,8 @@ new class extends Component {
         $company = $this->authorizedCompany($companyId, 'update');
 
         $this->editingCompanyId = $company->id;
+        $this->trialExtensionDate = '';
+        $this->resetValidation(['trialExtensionDate', 'trialActivation']);
         $this->showEditDrawer = auth()->user()->isSuperAdmin();
         $this->demoScenarioType = 'operational';
         $this->demoResetConfirmation = '';
@@ -196,6 +199,24 @@ new class extends Component {
         $this->editingAdministratorId = $admin->id;
         $this->administratorForm = ['name' => $admin->name, 'email' => $admin->email, 'password' => ''];
         $this->resetValidation('administratorForm');
+    }
+
+    public function extendTrial(\App\Domains\Companies\Actions\ExtendCompanyTrialAction $action): void
+    {
+        abort_unless(auth()->user()->isSuperAdmin(), 403);
+        $company = $this->authorizedCompany($this->editingCompanyId, 'update');
+        $action->handle(auth()->user(), $company, $this->trialExtensionDate);
+        $this->loadEditForm($company->id);
+        Session::flash('status', 'Prueba ampliada. La empresa está activa hasta el nuevo vencimiento.');
+    }
+
+    public function activateAfterTrial(\App\Domains\Companies\Actions\ActivateCompanyAfterTrialAction $action): void
+    {
+        abort_unless(auth()->user()->isSuperAdmin(), 403);
+        $company = $this->authorizedCompany($this->editingCompanyId, 'update');
+        $action->handle(auth()->user(), $company);
+        $this->loadEditForm($company->id);
+        Session::flash('status', 'Empresa activada. El periodo de prueba ha finalizado y sus datos se conservan.');
     }
 
     public function saveAdministrator(\App\Domains\Companies\Actions\UpdateCompanyAdministratorAction $action): void
