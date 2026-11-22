@@ -1076,7 +1076,7 @@ new class extends Component {
             <div class="space-y-3">
                 <div class="flex flex-wrap items-end justify-between gap-3">
                     <div>
-                        <flux:heading size="lg">Marcajes offline pendientes de revision</flux:heading>
+                        <flux:heading size="lg">Marcajes móviles pendientes de revisión</flux:heading>
                         <flux:subheading>Estas capturas conservan su evidencia original, pero no crearon asistencia automaticamente. Revisa el motivo y, si procede, registra una captura manual justificada desde Eventos.</flux:subheading>
                     </div>
                     <a href="{{ route('time-events.manual') }}" wire:navigate class="btn-secondary btn-sm">Ir a Eventos</a>
@@ -1088,6 +1088,7 @@ new class extends Component {
                             <tr>
                                 <th class="px-3 py-2">Persona</th>
                                 <th class="px-3 py-2">Marcaje</th>
+                                <th class="px-3 py-2">Origen</th>
                                 <th class="px-3 py-2">Hora declarada</th>
                                 <th class="px-3 py-2">Motivo de revision</th>
                                 <th class="px-3 py-2">Política vigente</th>
@@ -1099,8 +1100,12 @@ new class extends Component {
                                 <tr wire:key="offline-marking-capture-{{ $capture->id }}">
                                     <td class="px-3 py-3 font-medium">{{ $capture->worker?->full_name ?? 'Trabajador no disponible' }}</td>
                                     <td class="px-3 py-3">{{ ['clock_in' => 'Entrada', 'clock_out' => 'Salida', 'break_start' => 'Inicio de pausa', 'break_end' => 'Fin de pausa'][$capture->event_type] ?? $capture->event_type }}</td>
+                                    <td class="whitespace-nowrap px-3 py-3">{{ $capture->capture_mode === 'online' ? 'Con conexión' : 'Sin conexión' }}</td>
                                     <td class="whitespace-nowrap px-3 py-3 font-mono text-xs">{{ $capture->occurred_at_raw }}</td>
-                                    <td class="px-3 py-3"><x-ui.badge variant="warning">{{ $capture->review_reason }}</x-ui.badge></td>
+                                    <td class="px-3 py-3">
+                                        <x-ui.badge variant="warning">{{ ['time_unverifiable' => 'Referencia de hora vencida o no verificable', 'biometric_key_invalid' => 'Firma del dispositivo no verificable', 'binding_inactive' => 'Dispositivo sin autorización activa', 'location_unverifiable' => 'Ubicación no verificable', 'outside_area' => 'Fuera del perímetro autorizado'][$capture->review_reason] ?? $capture->review_reason }}</x-ui.badge>
+                                        @if ($capture->trace_id)<p class="mt-1 text-xs text-surface-muted">Soporte: {{ $capture->trace_id }}</p>@endif
+                                    </td>
                                     <td class="px-3 py-3">
                                         @if ($currentPolicy = $currentPoliciesForPendingCaptures->get($capture->worker_id))
                                             <button type="button" class="btn-outline btn-sm" wire:click="viewMobileMarkingPolicy({{ $currentPolicy->id }})">Ver v{{ $currentPolicy->version }}</button>
@@ -1111,7 +1116,7 @@ new class extends Component {
                                     <td class="whitespace-nowrap px-3 py-3 text-xs text-surface-muted">{{ $capture->created_at?->timezone($currentCompany->timezone)->format('d/m/Y H:i') }}</td>
                                 </tr>
                             @empty
-                                <tr><td colspan="6" class="px-3 py-8 text-center text-surface-muted">No hay marcajes offline pendientes de revision.</td></tr>
+                                <tr><td colspan="7" class="px-3 py-8 text-center text-surface-muted">No hay marcajes móviles pendientes de revisión.</td></tr>
                             @endforelse
                         </tbody>
                     </table>

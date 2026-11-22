@@ -101,6 +101,9 @@ class ReconcileOfflinePersonalTimeEventAction
         $reason ??= $locationResult['reason'];
 
         $capture = MobileOfflineMarkingCapture::query()->create([
+            'capture_mode' => 'offline',
+            'trace_id' => $data['trace_id'] ?? null,
+            'original_payload' => array_diff_key($data, ['trace_id' => true]),
             'company_id' => $company->id,
             'user_id' => $user->id,
             'worker_id' => $worker->id,

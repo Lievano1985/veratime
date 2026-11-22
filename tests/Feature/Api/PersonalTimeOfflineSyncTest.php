@@ -109,7 +109,7 @@ class PersonalTimeOfflineSyncTest extends TestCase
         $this->assertDatabaseCount('time_events', 1);
     }
 
-    public function test_sync_marks_expired_security_reference_as_retryable_without_losing_the_pending_event(): void
+    public function test_sync_preserves_expired_online_security_reference_for_review_without_creating_attendance(): void
     {
         [$company, , , $token] = $this->personalContext();
         MobileMarkingPolicy::factory()->for($company)->active()->create([
@@ -142,13 +142,18 @@ class PersonalTimeOfflineSyncTest extends TestCase
             ],
         ]]])
             ->assertOk()
-            ->assertJsonPath('data.0.status', 'rejected')
+            ->assertJsonPath('data.0.status', 'pending_review')
             ->assertJsonPath('data.0.error_code', 'time_unverifiable')
             ->assertJsonPath('data.0.retryable', false)
             ->assertJsonPath('data.0.retain_local', true);
 
         $this->assertDatabaseCount('time_events', 0);
         $this->assertDatabaseCount('personal_time_event_submissions', 0);
+        $this->assertDatabaseHas('mobile_offline_marking_captures', [
+            'client_event_id' => 'offline-stale-reference-001',
+            'capture_mode' => 'online',
+            'review_reason' => 'time_unverifiable',
+        ]);
     }
 
     /**

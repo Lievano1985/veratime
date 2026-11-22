@@ -82,6 +82,16 @@ Ejemplo relevante de politica:
 }
 ```
 
+### Renovación de referencia online (22/11/2026)
+
+El servidor solo reutiliza una referencia si le quedan más de 120 segundos; si queda ese tiempo o menos, entrega otra con vigencia de 300 segundos. No extiende ni invalida la referencia anterior: esta conserva su vencimiento original. `server_time` corresponde a la emisión de la referencia, no necesariamente al momento de la consulta. Este cambio no modifica las autorizaciones offline.
+
+El cliente debe comprobar el tiempo disponible antes de iniciar ubicación/desbloqueo y nuevamente después de la confirmación biométrica. Si necesita otra referencia, debe construir y firmar de nuevo la solicitud correspondiente, sin alterar silenciosamente una captura ya firmada ni su evidencia original. La renovación del servidor no garantiza que una interacción o envío prolongado termine antes de vencer.
+
+Un rechazo `time_unverifiable` no equivale a marcaje aceptado: mostrar el motivo y conservar la evidencia para conciliación. No reenviar indefinidamente una firma con la referencia vencida, no cambiar automáticamente una checada online antigua por una captura offline, y no modificar su hora original para eludir el rechazo.
+
+Desde el ajuste del 22/11/2026, las fallas de seguridad online recibidas por la API personal también se conservan en la bandeja existente de revisión móvil. La respuesta individual es HTTP 202 con `data.status=pending_review`, `review_reason`, `retryable=false` y `retain_local=true`; en lotes se devuelve `pending_review` por elemento. El cliente debe liberar el procesamiento de ese intento y permitir otros, sin borrar su evidencia ni contarlo como asistencia. Consultar `API-0004-COORDINACION-MOVIL-REVISION-ONLINE-OFFLINE.md` para el contrato coordinado de iOS/Android.
+
 ## 4. Vinculacion del dispositivo
 
 RH entrega un codigo de un solo uso. Android genera una clave P-256/secp256r1 en Android Keystore; la privada no sale del equipo. Si aplica, configurar la clave para requerir desbloqueo biometric local antes de firmar.

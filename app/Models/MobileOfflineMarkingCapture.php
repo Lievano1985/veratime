@@ -7,11 +7,14 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class MobileOfflineMarkingCapture extends Model
 {
+    protected $attributes = ['capture_mode' => 'offline'];
+
     public const STATUS_ACCEPTED = 'accepted';
 
     public const STATUS_PENDING_REVIEW = 'pending_review';
 
     protected $fillable = [
+        'capture_mode', 'time_reference_public_id', 'trace_id', 'original_payload',
         'company_id', 'user_id', 'worker_id', 'time_event_id', 'mobile_offline_marking_authorization_id',
         'mobile_marking_policy_id', 'mobile_device_binding_id', 'client_event_id', 'event_type', 'timezone',
         'offline_authorization_public_id', 'binding_public_id', 'policy_public_id', 'policy_version',
@@ -24,6 +27,7 @@ class MobileOfflineMarkingCapture extends Model
     protected function casts(): array
     {
         return [
+            'original_payload' => 'array',
             'occurred_at_claimed' => 'immutable_datetime',
             'estimated_occurred_at' => 'immutable_datetime',
             'policy_snapshot' => 'array',

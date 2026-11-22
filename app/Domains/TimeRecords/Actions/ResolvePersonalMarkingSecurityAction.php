@@ -12,6 +12,10 @@ use Carbon\CarbonImmutable;
 
 class ResolvePersonalMarkingSecurityAction
 {
+    private const TIME_REFERENCE_LIFETIME_SECONDS = 300;
+
+    private const TIME_REFERENCE_MINIMUM_REMAINING_SECONDS = 120;
+
     public function __construct(
         private readonly ResolveEmploymentUnitsForDateAction $resolveEmploymentUnits,
     ) {}
@@ -130,7 +134,9 @@ class ResolvePersonalMarkingSecurityAction
             ->where('worker_id', $worker->id)
             ->where('policy_version', $policy?->version)
             ->when($policy, fn ($query) => $query->where('mobile_marking_policy_id', $policy->id), fn ($query) => $query->whereNull('mobile_marking_policy_id'))
-            ->where('expires_at', '>', $now)
+            // Leave time for location, biometric confirmation and network delivery.
+            // Older references remain usable until their own original expiry.
+            ->where('expires_at', '>', $now->addSeconds(self::TIME_REFERENCE_MINIMUM_REMAINING_SECONDS))
             ->latest('issued_at')
             ->first();
 
@@ -145,7 +151,7 @@ class ResolvePersonalMarkingSecurityAction
             'mobile_marking_policy_id' => $policy?->id,
             'policy_version' => $policy?->version,
             'issued_at' => $now,
-            'expires_at' => $now->addMinutes(5),
+            'expires_at' => $now->addSeconds(self::TIME_REFERENCE_LIFETIME_SECONDS),
             'schema_version' => 1,
         ]);
     }

@@ -1,6 +1,8 @@
 <?php
 
 use App\Domains\Integrations\Actions\IssueCompanyApiTokenAction;
+use App\Domains\TimeRecords\Actions\ValidatePersonalTimeEventSecurityAction;
+use App\Domains\TimeRecords\Exceptions\PersonalTimeEventSecurityException;
 use App\Domains\Workers\Actions\CreateMobileDeviceBindingAuthorizationAction;
 use App\Domains\Workers\Actions\RevokeMobileDeviceBindingAction;
 use App\Models\Center;
@@ -46,6 +48,34 @@ it('returns a non-enforcing security policy when the company has no active polic
         ->assertOk()
         ->assertJsonPath('data.time_reference.id', $response->json('data.time_reference.id'));
     $this->assertDatabaseCount('mobile_marking_time_references', 1);
+});
+
+it('refreshes near-expiry online references without extending or revoking the previous one', function (): void {
+    $this->freezeTime();
+    [$company, $user, $worker, $token] = personalSecurityContext();
+    MobileMarkingPolicy::factory()->for($company)->active()->create();
+    $first = $this->withToken($token)->getJson('/api/v1/time/me/marking-security')->assertOk()->json('data.time_reference');
+    $expiry = MobileMarkingTimeReference::where('public_id', $first['id'])->firstOrFail()->expires_at;
+
+    $this->travel(179)->seconds();
+    $this->withToken($token)->getJson('/api/v1/time/me/marking-security')
+        ->assertOk()->assertJsonPath('data.time_reference.id', $first['id']);
+    $this->travel(1)->seconds();
+    $second = $this->withToken($token)->getJson('/api/v1/time/me/marking-security')->assertOk()->json('data.time_reference');
+    expect($second['id'])->not->toBe($first['id']);
+    $new = MobileMarkingTimeReference::where('public_id', $second['id'])->firstOrFail();
+    expect($new->expires_at->getTimestamp() - $new->issued_at->getTimestamp())->toBe(300)
+        ->and(MobileMarkingTimeReference::where('public_id', $first['id'])->firstOrFail()->expires_at->equalTo($expiry))->toBeTrue();
+
+    $data = ['event_type' => 'clock_in', 'occurred_at' => now()->toIso8601String(), 'idempotency_key' => 'reference-renewal-test', 'security' => ['time_reference_id' => $first['id']]];
+    $validator = app(ValidatePersonalTimeEventSecurityAction::class);
+    expect($validator->handle($company, $user, $worker, $data)['reference']->public_id)->toBe($first['id']);
+    $this->travelTo($expiry);
+    expect(fn () => $validator->handle($company, $user, $worker, $data))
+        ->toThrow(function (PersonalTimeEventSecurityException $exception): void {
+            expect($exception->reason)->toBe('time_unverifiable');
+        });
+    $this->travelBack();
 });
 
 it('returns only the active policy of the token company', function (): void {
@@ -385,7 +415,7 @@ it('rejects an ineligible location before it creates a personal marking', functi
                 'is_mocked' => false,
             ],
         ],
-    ])->assertUnprocessable()->assertJsonValidationErrors('event');
+    ])->assertStatus(202)->assertJsonPath('data.status', 'pending_review')->assertJsonPath('data.review_reason', 'outside_area');
 
     $this->assertDatabaseCount('time_events', 0);
 });

@@ -6,8 +6,7 @@ use App\Domains\Alerts\Actions\ListAlertsAction;
 use App\Domains\Integrations\Actions\RevokePersonalApiTokenAction;
 use App\Domains\Scheduling\Actions\ListPersonalScheduleAction;
 use App\Domains\TimeRecords\Actions\IssueOfflineMarkingAuthorizationAction;
-use App\Domains\TimeRecords\Actions\ReconcileOfflinePersonalTimeEventAction;
-use App\Domains\TimeRecords\Actions\RegisterPersonalTimeEventAction;
+use App\Domains\TimeRecords\Actions\ReceivePersonalTimeEventAction;
 use App\Domains\TimeRecords\Actions\ResolvePersonalMarkingSecurityAction;
 use App\Domains\TimeRecords\Actions\SyncPersonalTimeEventsAction;
 use App\Domains\TimeRecords\Exceptions\PersonalTimeEventConflictException;
@@ -206,7 +205,7 @@ class PersonalTimeController extends Controller
         return response()->json(['data' => (new TimeEventResource($event))->resolve(), 'meta' => ['trace_id' => $request->attributes->get('api.trace_id')]]);
     }
 
-    public function storeEvent(StorePersonalTimeEventRequest $request, ResolvePersonalWorkerAction $resolve, RegisterPersonalTimeEventAction $action, ReconcileOfflinePersonalTimeEventAction $offlineAction): JsonResponse
+    public function storeEvent(StorePersonalTimeEventRequest $request, ResolvePersonalWorkerAction $resolve, ReceivePersonalTimeEventAction $action): JsonResponse
     {
         /** @var Company $company */ $company = $request->attributes->get('api.company');
         $worker = $resolve->handle($request->user(), $company);
@@ -217,18 +216,17 @@ class PersonalTimeController extends Controller
                 'idempotency_key' => trim((string) $request->header('Idempotency-Key')),
                 'trace_id' => $request->attributes->get('api.trace_id'),
             ];
-            if (filled($data['security']['offline_authorization_id'] ?? null)) {
-                $result = $offlineAction->handle($company, $request->user(), $worker, $data);
-                if (! $result['event']) {
-                    return response()->json(['data' => [
-                        'status' => 'pending_review',
-                        'client_event_id' => $data['idempotency_key'],
-                        'review_reason' => $result['capture']->review_reason,
-                        'retain_local' => true,
-                    ], 'meta' => ['trace_id' => $request->attributes->get('api.trace_id')]], 202);
-                }
-            } else {
-                $result = $action->handle($company, $request->user(), $worker, $data);
+            $result = $action->handle($company, $request->user(), $worker, $data);
+            if (! $result['event']) {
+                return response()->json(['data' => [
+                    'status' => 'pending_review',
+                    'client_event_id' => $data['idempotency_key'],
+                    'review_reason' => $result['capture']->review_reason,
+                    'error_code' => $result['capture']->review_reason,
+                    'retryable' => false,
+                    'retain_local' => true,
+                    'capture_mode' => $result['capture']->capture_mode,
+                ], 'meta' => ['trace_id' => $request->attributes->get('api.trace_id')]], 202);
             }
         } catch (PersonalTimeEventConflictException $exception) {
             return $this->personalMarkingError($exception->getMessage(), 'idempotency_conflict', false, true);
