@@ -15,6 +15,28 @@ new class extends Component {
     public string $clockId = '';
     public string $clockUserId = '';
     public string $employeeCode = '';
+    public bool $showRegisterPanel = false;
+    public bool $showLinkPanel = false;
+
+    public function openRegisterPanel(): void
+    {
+        $this->company();
+        $this->resetValidation();
+        $this->reset('clockName', 'serial', 'centerId', 'showLinkPanel');
+        $this->showRegisterPanel = true;
+    }
+
+    public function openLinkPanel(?int $clockId = null): void
+    {
+        $company = $this->company();
+        if ($clockId !== null) {
+            AttendanceClock::query()->where('company_id', $company->id)->findOrFail($clockId);
+        }
+        $this->resetValidation();
+        $this->reset('clockUserId', 'employeeCode', 'showRegisterPanel');
+        $this->clockId = $clockId === null ? '' : (string) $clockId;
+        $this->showLinkPanel = true;
+    }
 
     public function register(ConfigureAttendanceClockAction $action): void
     {
@@ -26,6 +48,7 @@ new class extends Component {
         ]));
         $this->reset('clockName', 'serial', 'centerId');
         $this->clockId = (string) $clock->id;
+        $this->showRegisterPanel = false;
         session()->flash('status', 'Reloj registrado.');
     }
 
@@ -38,6 +61,7 @@ new class extends Component {
             'employeeCode' => 'required|string|max:255',
         ]));
         $this->reset('clockUserId', 'employeeCode');
+        $this->showLinkPanel = false;
         session()->flash('status', 'Trabajador vinculado al reloj.');
     }
 
@@ -76,18 +100,25 @@ new class extends Component {
 }; ?>
 
 <div class="space-y-6">
-    <div>
+    <div class="flex flex-wrap items-start justify-between gap-4">
+        <div>
         <flux:heading size="xl">Relojes de asistencia</flux:heading>
         <flux:link :href="route('company-settings.index')">Volver a configuración de empresa</flux:link>
+        </div>
+        <div class="flex flex-wrap gap-3">
+            <button type="button" class="btn-outline" wire:click="openLinkPanel" @disabled($clocks->isEmpty())>Vincular trabajador</button>
+            <button type="button" class="btn-primary" wire:click="openRegisterPanel">Registrar reloj</button>
+        </div>
     </div>
 
     @if (session('status'))
         <p role="status">{{ session('status') }}</p>
     @endif
 
-    <div class="grid gap-6 lg:grid-cols-2">
-        <form wire:submit="register" class="space-y-4 rounded-lg border border-surface-line p-5">
-            <flux:heading>Registrar reloj</flux:heading>
+    <x-side-panel wire:model="showRegisterPanel" title="Registrar reloj" subheading="Agrega un lector a un centro de esta empresa." labelledby="register-clock-title">
+        <form wire:submit="register" class="flex flex-1 flex-col">
+            <div class="flex-1 space-y-4 p-5 sm:p-6">
+            <x-ui.panel-section title="Datos del reloj" tone="blue">
             <flux:input wire:model="clockName" label="Nombre del reloj" required />
             <flux:input wire:model="serial" label="Número de serie" required />
             <flux:select wire:model="centerId" label="Centro de trabajo" required>
@@ -96,11 +127,19 @@ new class extends Component {
                     <option value="{{ $center->id }}">{{ $center->name }}</option>
                 @endforeach
             </flux:select>
-            <flux:button type="submit" variant="primary">Registrar reloj</flux:button>
+            </x-ui.panel-section>
+            </div>
+            <div class="flex flex-wrap justify-end gap-3 border-t border-surface-line bg-white px-5 py-4">
+                <button type="button" class="btn-ghost" wire:click="$set('showRegisterPanel', false)">Cancelar</button>
+                <button type="submit" class="btn-primary" wire:loading.attr="disabled" wire:target="register">Registrar reloj</button>
+            </div>
         </form>
+    </x-side-panel>
 
-        <form wire:submit="linkWorker" class="space-y-4 rounded-lg border border-surface-line p-5">
-            <flux:heading>Vincular trabajador</flux:heading>
+    <x-side-panel wire:model="showLinkPanel" title="Vincular trabajador" subheading="Relaciona el ID del lector con el trabajador de Vera Time." labelledby="link-clock-worker-title">
+        <form wire:submit="linkWorker" class="flex flex-1 flex-col">
+            <div class="flex-1 space-y-4 p-5 sm:p-6">
+            <x-ui.panel-section title="Datos de la vinculación" tone="blue">
             <flux:select wire:model="clockId" label="Reloj" required>
                 <option value="">Seleccionar reloj</option>
                 @foreach ($clocks as $clock)
@@ -109,9 +148,14 @@ new class extends Component {
             </flux:select>
             <flux:input wire:model="clockUserId" label="ID de usuario en el reloj" inputmode="numeric" required />
             <flux:input wire:model="employeeCode" label="Código del trabajador en Vera Time" required />
-            <flux:button type="submit" variant="primary" :disabled="$clocks->isEmpty()">Vincular trabajador</flux:button>
+            </x-ui.panel-section>
+            </div>
+            <div class="flex flex-wrap justify-end gap-3 border-t border-surface-line bg-white px-5 py-4">
+                <button type="button" class="btn-ghost" wire:click="$set('showLinkPanel', false)">Cancelar</button>
+                <button type="submit" class="btn-primary" wire:loading.attr="disabled" wire:target="linkWorker" @disabled($clocks->isEmpty())>Vincular trabajador</button>
+            </div>
         </form>
-    </div>
+    </x-side-panel>
 
     <section class="space-y-3">
         <flux:heading>Relojes registrados</flux:heading>
@@ -119,6 +163,7 @@ new class extends Component {
             <div wire:key="clock-{{ $clock->id }}" class="rounded-lg border border-surface-line p-4">
                 <flux:heading>{{ $clock->name }}</flux:heading>
                 <flux:text>{{ $clock->serial }} · {{ $clock->center?->name }}</flux:text>
+                <button type="button" class="btn-outline btn-sm mt-3" wire:click="openLinkPanel({{ $clock->id }})">Vincular trabajador</button>
                 <ul class="mt-2 space-y-1 text-sm">
                     @forelse ($clock->workers as $worker)
                         <li wire:key="clock-link-{{ $clock->id }}-{{ $worker->pivot->clock_user_id }}" class="flex items-center gap-3">

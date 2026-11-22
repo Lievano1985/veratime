@@ -1,10 +1,12 @@
 <?php
 
-use App\Domains\TimeRecords\Actions\ConfigureAttendanceClockAction;
 use App\Domains\Tenancy\Support\CurrentCompany;
+use App\Domains\TimeRecords\Actions\ConfigureAttendanceClockAction;
 use App\Models\Center;
 use App\Models\Company;
 use App\Models\Worker;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 use Livewire\Volt\Volt;
 
@@ -37,7 +39,7 @@ it('scopes clock assignments to the company and makes the local ID unique per cl
 
     $action->link($company, [...$link, 'clockUserId' => '3']);
     expect(fn () => $action->unlink($other, $clock->id, $worker->id, '1'))
-        ->toThrow(\Illuminate\Database\Eloquent\ModelNotFoundException::class);
+        ->toThrow(ModelNotFoundException::class);
     expect($action->unlink($company, $clock->id, $otherWorker->id, '1'))->toBeFalse()
         ->and($action->unlink($company, $clock->id, $worker->id, '1'))->toBeTrue()
         ->and($clock->workers()->sole()->pivot->clock_user_id)->toBe('3')
@@ -49,7 +51,7 @@ it('renders a usable unlink action and removes only the chosen ID through the cl
     $center = Center::factory()->for($company)->create();
     $worker = Worker::factory()->for($company)->create();
     $this->mock(CurrentCompany::class)->shouldReceive('get')->andReturn($company);
-    \Illuminate\Support\Facades\Gate::shouldReceive('authorize')->with('update', $company);
+    Gate::shouldReceive('authorize')->with('update', $company);
 
     $clock = app(ConfigureAttendanceClockAction::class)->register($company, [
         'clockName' => 'MB10-VL', 'serial' => 'TEST-UI', 'centerId' => $center->id,
@@ -58,6 +60,16 @@ it('renders a usable unlink action and removes only the chosen ID through the cl
     $clock->workers()->attach($worker->id, ['clock_user_id' => '3']);
 
     $component = Volt::test('company-settings.attendance-clocks');
+    $component->assertSet('showRegisterPanel', false)->assertSet('showLinkPanel', false)
+        ->call('openRegisterPanel')->assertSet('showRegisterPanel', true)
+        ->call('register')->assertHasErrors(['clockName', 'serial', 'centerId'])
+        ->assertSet('showRegisterPanel', true)
+        ->call('openLinkPanel', $clock->id)
+        ->assertHasNoErrors()->assertSet('showRegisterPanel', false)
+        ->assertSet('showLinkPanel', true)->assertSet('clockId', (string) $clock->id)
+        ->set('clockUserId', '4')->set('employeeCode', $worker->employee_code)
+        ->call('linkWorker')->assertHasNoErrors()->assertSet('showLinkPanel', false);
+    $clock->workers()->wherePivot('clock_user_id', '4')->detach($worker->id);
     $document = new DOMDocument;
     $document->loadHTML($component->html(), LIBXML_NOERROR | LIBXML_NOWARNING);
     $xpath = new DOMXPath($document);

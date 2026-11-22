@@ -74,3 +74,7 @@ Cada terminal debe registrarse en Configuración de empresa → Relojes de asist
 Esta modalidad identifica por serie, no autentica mediante una credencial secreta: conocer una serie registrada permite suplantar su origen. Es una limitación aceptada temporalmente; no presentar esta modalidad como autenticación criptográfica del dispositivo.
 
 Despliegue: actualizar código y ejecutar `php artisan config:cache`. No necesita migraciones ni volver a registrar equipos existentes.
+
+## Paneles de registro y vinculación
+
+El registro de relojes y la vinculación de trabajadores se realizan en los paneles laterales del sistema. Los botones superiores abren cada formulario; el botón de cada reloj abre la vinculación con ese equipo seleccionado. Un guardado exitoso cierra el panel; los errores de validación lo mantienen abierto. Los registros y las checadas pendientes permanecen en la vista principal.
