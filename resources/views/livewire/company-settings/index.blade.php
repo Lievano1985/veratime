@@ -49,6 +49,29 @@ new class extends Component {
     public bool $showMobilePolicyDetails = false;
     public bool $showMobilePolicyForm = false;
     public mixed $companyBrandImage = null;
+    public bool $showDismissCaptureConfirmation = false;
+    public ?int $dismissingCaptureId = null;
+    public string $dismissingCaptureLabel = '';
+
+    public function confirmDismissCapture(int $captureId, CurrentCompany $currentCompany): void
+    {
+        $company = $this->currentCompanyOrFail($currentCompany);
+        Gate::authorize('update', $company);
+        $capture = MobileOfflineMarkingCapture::query()->where('company_id', $company->id)
+            ->where('status', MobileOfflineMarkingCapture::STATUS_PENDING_REVIEW)->whereNull('time_event_id')
+            ->with('worker')->findOrFail($captureId);
+        $this->resetValidation('dismissCapture');
+        $this->dismissingCaptureId = $capture->id;
+        $this->dismissingCaptureLabel = ($capture->worker?->full_name ?? 'Trabajador').' · '.$capture->occurred_at_raw;
+        $this->showDismissCaptureConfirmation = true;
+    }
+
+    public function dismissCapture(\App\Domains\TimeRecords\Actions\DismissMobileMarkingCaptureAction $action, CurrentCompany $currentCompany): void
+    {
+        $action->handle($this->currentCompanyOrFail($currentCompany), auth()->user(), (int) $this->dismissingCaptureId);
+        $this->reset('showDismissCaptureConfirmation', 'dismissingCaptureId', 'dismissingCaptureLabel');
+        Session::flash('status', 'Intento descartado. Se quitó de los pendientes y no generará asistencia.');
+    }
 
     public function mount(CurrentCompany $currentCompany): void
     {
@@ -1093,6 +1116,7 @@ new class extends Component {
                                 <th class="px-3 py-2">Motivo de revision</th>
                                 <th class="px-3 py-2">Política vigente</th>
                                 <th class="px-3 py-2">Recibido</th>
+                                <th class="px-3 py-2 text-right">Acciones</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-zinc-200 dark:divide-zinc-700">
@@ -1114,9 +1138,10 @@ new class extends Component {
                                         @endif
                                     </td>
                                     <td class="whitespace-nowrap px-3 py-3 text-xs text-surface-muted">{{ $capture->created_at?->timezone($currentCompany->timezone)->format('d/m/Y H:i') }}</td>
+                                    <td class="px-3 py-3 text-right"><button type="button" class="btn-danger btn-sm" wire:click="confirmDismissCapture({{ $capture->id }})" wire:loading.attr="disabled" wire:target="confirmDismissCapture,dismissCapture">Descartar</button></td>
                                 </tr>
                             @empty
-                                <tr><td colspan="7" class="px-3 py-8 text-center text-surface-muted">No hay marcajes móviles pendientes de revisión.</td></tr>
+                                <tr><td colspan="8" class="px-3 py-8 text-center text-surface-muted">No hay marcajes móviles pendientes de revisión.</td></tr>
                             @endforelse
                         </tbody>
                     </table>
@@ -1124,6 +1149,21 @@ new class extends Component {
             </div>
         </section>
     @endif
+
+    <flux:modal wire:model="showDismissCaptureConfirmation" name="dismiss-mobile-capture" focusable class="w-full max-w-lg overflow-hidden rounded-2xl !p-0">
+        <form wire:submit="dismissCapture">
+            <div class="space-y-4 px-6 py-6">
+                <flux:heading size="lg">Descartar intento de marcaje</flux:heading>
+                <p class="rounded-xl border border-surface-line bg-surface-bg p-3 text-sm font-medium text-brand-navy">{{ $dismissingCaptureLabel }}</p>
+                <p class="text-sm text-surface-muted">Se quitará de la bandeja de pendientes y no contará como asistencia. Conservaremos su evidencia y quién lo descartó para evitar que reaparezca si el teléfono lo reenvía.</p>
+                @error('dismissCapture') <p class="form-error">{{ $message }}</p> @enderror
+            </div>
+            <div class="flex flex-wrap justify-end gap-3 border-t border-surface-line bg-white px-6 py-4">
+                <button type="button" class="btn-ghost" wire:click="$set('showDismissCaptureConfirmation', false)" wire:loading.attr="disabled" wire:target="dismissCapture">Cancelar</button>
+                <button type="submit" class="btn-danger" wire:loading.attr="disabled" wire:target="dismissCapture">Descartar intento</button>
+            </div>
+        </form>
+    </flux:modal>
 
     @if ($activeTab === 'kiosk')
         <section class="space-y-5 rounded-lg border border-zinc-200 bg-white p-5 dark:border-zinc-700 dark:bg-zinc-900">

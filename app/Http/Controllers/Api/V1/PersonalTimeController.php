@@ -33,6 +33,7 @@ use App\Http\Resources\Api\V1\PersonalScheduleResource;
 use App\Http\Resources\Api\V1\TimeEventResource;
 use App\Http\Resources\Api\V1\WorkDayResource;
 use App\Models\Company;
+use App\Models\MobileOfflineMarkingCapture;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -218,6 +219,10 @@ class PersonalTimeController extends Controller
             ];
             $result = $action->handle($company, $request->user(), $worker, $data);
             if (! $result['event']) {
+                if ($result['capture']->status === MobileOfflineMarkingCapture::STATUS_DISMISSED) {
+                    return $this->personalMarkingError('Este intento fue descartado por RH y no creó asistencia.', 'capture_dismissed_by_rh', false, true);
+                }
+
                 return response()->json(['data' => [
                     'status' => 'pending_review',
                     'client_event_id' => $data['idempotency_key'],

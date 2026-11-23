@@ -13,7 +13,10 @@ class MobileOfflineMarkingCapture extends Model
 
     public const STATUS_PENDING_REVIEW = 'pending_review';
 
+    public const STATUS_DISMISSED = 'dismissed';
+
     protected $fillable = [
+        'dismissed_at', 'dismissed_by_user_id',
         'capture_mode', 'time_reference_public_id', 'trace_id', 'original_payload',
         'company_id', 'user_id', 'worker_id', 'time_event_id', 'mobile_offline_marking_authorization_id',
         'mobile_marking_policy_id', 'mobile_device_binding_id', 'client_event_id', 'event_type', 'timezone',
@@ -27,6 +30,7 @@ class MobileOfflineMarkingCapture extends Model
     protected function casts(): array
     {
         return [
+            'dismissed_at' => 'immutable_datetime',
             'original_payload' => 'array',
             'occurred_at_claimed' => 'immutable_datetime',
             'estimated_occurred_at' => 'immutable_datetime',

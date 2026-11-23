@@ -84,3 +84,11 @@ Requiere la migración aditiva 2026_11_22_000000_add_online_evidence_to_mobile_m
 - tests/Feature/Api/PersonalMarkingSecurityApiTest.php
 - tests/Feature/Api/PersonalOfflineAuthorizationTest.php
 - tests/Feature/Api/PersonalTimeOfflineSyncTest.php
+
+## Descartar pendientes desde RH (23/11/2026)
+
+En la misma bandeja se puede seleccionar Descartar y confirmar en el modal del sistema. El intento desaparece de los pendientes, conserva su evidencia original y guarda quién/cuándo lo descartó. Solo está permitido para administradores autorizados de esa empresa y para intentos pendientes sin asistencia creada.
+
+No se borra la llave de idempotencia: el reenvío de un intento descartado no lo recrea ni genera asistencia. La respuesta individual es HTTP 422 con error.code=capture_dismissed_by_rh, retryable=false y retain_local=true. En sincronización devuelve status=rejected con el mismo error_code, sin impedir otros eventos del lote. Los clientes deben tratarlo como rechazo terminal de RH y conservar su copia según su flujo de revisión, sin reintentos automáticos. No se añadió un estado nuevo al contrato móvil.
+
+Requiere la migración aditiva 2026_11_23_000000_add_dismissal_to_mobile_marking_captures.php. No ejecutar migrate:fresh.

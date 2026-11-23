@@ -2,6 +2,7 @@
 
 use App\Domains\Integrations\Actions\IssueCompanyApiTokenAction;
 use App\Domains\Tenancy\Support\CurrentCompany;
+use App\Domains\TimeRecords\Actions\DismissMobileMarkingCaptureAction;
 use App\Models\Company;
 use App\Models\CustomerAccount;
 use App\Models\MobileMarkingPolicy;
@@ -11,6 +12,10 @@ use App\Models\UserWorkerLink;
 use App\Models\Worker;
 use App\Support\RoleKey;
 use Database\Seeders\ProductSeeder;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Livewire\Volt\Volt;
 
 function onlineReviewContext(): array
@@ -114,4 +119,63 @@ it('shows online and offline attempts in the same company-scoped review tray', f
     Volt::test('company-settings.index')->set('activeTab', 'mobile-marking')
         ->assertSee('Marcajes móviles pendientes de revisión')->assertSee('Con conexión')->assertSee('Sin conexión')
         ->assertSee('Referencia de hora vencida o no verificable')->assertDontSee('FOREIGN REVIEW PERSON');
+});
+
+it('keeps a dismissed attempt out of review and returns a terminal result on individual and batch retries', function (bool $offline) {
+    [$company, $user, , $token] = onlineReviewContext();
+    $reference = $this->withToken($token)->getJson('/api/v1/time/me/marking-security')->assertOk()->json('data.time_reference');
+    $body = ['event_type' => 'clock_in', 'occurred_at' => now()->toIso8601String(),
+        'security' => $offline ? ['offline_authorization_id' => (string) Str::uuid()] : ['time_reference_id' => $reference['id']]];
+    $this->travel(6)->minutes();
+    $this->withToken($token)->withHeader('Idempotency-Key', 'dismissed-retry-1')
+        ->postJson('/api/v1/time/me/time-events', $body)->assertStatus(202);
+    $capture = MobileOfflineMarkingCapture::sole();
+    app(DismissMobileMarkingCaptureAction::class)->handle($company, $user, $capture->id);
+    expect($capture->fresh()->status)->toBe(MobileOfflineMarkingCapture::STATUS_DISMISSED)
+        ->and($capture->fresh()->dismissed_by_user_id)->toBe($user->id)
+        ->and($capture->fresh()->dismissed_at)->not->toBeNull()
+        ->and($capture->fresh()->original_payload)->toBe($capture->original_payload);
+    $this->postJson('/api/v1/time/me/time-events', $body)->assertUnprocessable()
+        ->assertJsonPath('error.code', 'capture_dismissed_by_rh')->assertJsonPath('error.retryable', false);
+    $this->postJson('/api/v1/time/me/time-events/sync', ['events' => [[...$body, 'client_event_id' => 'dismissed-retry-1']]])
+        ->assertOk()->assertJsonPath('data.0.status', 'rejected')->assertJsonPath('data.0.error_code', 'capture_dismissed_by_rh')
+        ->assertJsonPath('meta.pending_review', 0);
+    $this->assertDatabaseCount('mobile_offline_marking_captures', 1);
+    $this->assertDatabaseCount('time_events', 0);
+})->with(['online' => false, 'offline' => true]);
+
+it('removes a pending attempt from the tray only after confirming in the system modal', function () {
+    [$company, $user, , $token] = onlineReviewContext();
+    $reference = $this->withToken($token)->getJson('/api/v1/time/me/marking-security')->assertOk()->json('data.time_reference');
+    $this->travel(6)->minutes();
+    $this->withHeader('Idempotency-Key', 'dismiss-ui-1')->postJson('/api/v1/time/me/time-events', [
+        'event_type' => 'clock_in', 'occurred_at' => now()->toIso8601String(), 'security' => ['time_reference_id' => $reference['id']],
+    ])->assertStatus(202);
+    $capture = MobileOfflineMarkingCapture::sole();
+    $this->actingAs($user);
+    $this->mock(CurrentCompany::class)->shouldReceive('get')->andReturn($company);
+    Volt::test('company-settings.index')->set('activeTab', 'mobile-marking')
+        ->call('confirmDismissCapture', $capture->id)->assertSet('showDismissCaptureConfirmation', true)
+        ->assertSee('Descartar intento de marcaje')
+        ->assertViewHas('pendingOfflineMarkingCaptures', fn ($rows) => $rows->count() === 1)
+        ->call('dismissCapture')->assertHasNoErrors()->assertSet('showDismissCaptureConfirmation', false)
+        ->assertViewHas('pendingOfflineMarkingCaptures', fn ($rows) => $rows->isEmpty());
+    expect($capture->fresh()->dismissed_by_user_id)->toBe($user->id);
+});
+
+it('blocks unauthorized dismissal, cross-tenant targets and accepted captures', function () {
+    [$company, $user, $worker, $token] = onlineReviewContext();
+    $reference = $this->withToken($token)->getJson('/api/v1/time/me/marking-security')->assertOk()->json('data.time_reference');
+    $this->travel(6)->minutes();
+    $this->withHeader('Idempotency-Key', 'dismiss-guard-1')->postJson('/api/v1/time/me/time-events', [
+        'event_type' => 'clock_in', 'occurred_at' => now()->toIso8601String(), 'security' => ['time_reference_id' => $reference['id']],
+    ])->assertStatus(202);
+    $capture = MobileOfflineMarkingCapture::sole();
+    $action = app(DismissMobileMarkingCaptureAction::class);
+    expect(fn () => $action->handle($company, User::factory()->create(), $capture->id))->toThrow(AuthorizationException::class);
+    $other = Company::factory()->create();
+    expect(fn () => $action->handle($other, $user, $capture->id))->toThrow(ModelNotFoundException::class);
+    $capture->update(['status' => MobileOfflineMarkingCapture::STATUS_ACCEPTED]);
+    expect(fn () => $action->handle($company, $user, $capture->id))->toThrow(ValidationException::class);
+    expect($capture->fresh()->dismissed_at)->toBeNull();
 });

@@ -5,6 +5,7 @@ namespace App\Domains\TimeRecords\Actions;
 use App\Domains\TimeRecords\Exceptions\PersonalTimeEventConflictException;
 use App\Domains\TimeRecords\Exceptions\PersonalTimeEventSecurityException;
 use App\Models\Company;
+use App\Models\MobileOfflineMarkingCapture;
 use App\Models\TimeEvent;
 use App\Models\User;
 use App\Models\Worker;
@@ -32,11 +33,12 @@ class SyncPersonalTimeEventsAction
                 ]);
 
                 if (! $result['event']) {
+                    $dismissed = $result['capture']->status === MobileOfflineMarkingCapture::STATUS_DISMISSED;
                     $results[] = [
                         'client_event_id' => $event['client_event_id'],
-                        'status' => 'pending_review',
-                        'error' => 'El marcaje se conservó como evidencia y requiere revisión de RH.',
-                        'error_code' => $result['capture']->review_reason,
+                        'status' => $dismissed ? 'rejected' : 'pending_review',
+                        'error' => $dismissed ? 'Este intento fue descartado por RH y no creó asistencia.' : 'El marcaje se conservó como evidencia y requiere revisión de RH.',
+                        'error_code' => $dismissed ? 'capture_dismissed_by_rh' : $result['capture']->review_reason,
                         'retryable' => false,
                         'retain_local' => true,
                     ];
