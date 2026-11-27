@@ -615,7 +615,11 @@
             </div>
         </div>
 
-        <div class="mx-auto flex max-w-6xl justify-end border-t border-surface-line px-6 py-5">
+        <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 border-t border-surface-line px-6 py-5">
+            <nav aria-label="Privacidad y soporte" class="flex gap-5 text-sm text-surface-muted">
+                <a href="{{ route('privacy') }}" class="hover:text-brand-blue">Privacidad</a>
+                <a href="{{ route('support') }}" class="hover:text-brand-blue">Soporte</a>
+            </nav>
             @if (Route::has('login'))
                 @auth
                     <form method="POST" action="{{ route('logout') }}">

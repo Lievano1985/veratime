@@ -15,6 +15,9 @@ Route::get('/', function () {
     return view('welcome');
 })->name('home');
 
+Route::view('privacidad', 'public.privacy')->name('privacy');
+Route::view('soporte', 'public.support')->name('support');
+
 Route::post('demo-requests', [DemoRequestController::class, 'store'])
     ->middleware('throttle:5,1')
     ->name('demo-requests.store');
