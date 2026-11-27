@@ -5,6 +5,8 @@ use App\Domains\TimeRecords\Actions\ValidatePersonalTimeEventSecurityAction;
 use App\Domains\TimeRecords\Exceptions\PersonalTimeEventSecurityException;
 use App\Domains\Workers\Actions\CreateMobileDeviceBindingAuthorizationAction;
 use App\Domains\Workers\Actions\RevokeMobileDeviceBindingAction;
+use App\Domains\Workers\Actions\RevokeReviewBindingAuthorizationAction;
+use App\Domains\Workers\Actions\StartMobileDeviceBindingChallengeAction;
 use App\Models\Center;
 use App\Models\Company;
 use App\Models\CustomerAccount;
@@ -484,3 +486,79 @@ function personalSecurityContext(): array
 
     return [$company, $user, $worker, $token];
 }
+
+it('keeps one reusable demo code across independent device challenges and revokes unfinished attempts', function (): void {
+    [$company, $user, $worker, $token] = personalSecurityContext();
+    $issued = app(CreateMobileDeviceBindingAuthorizationAction::class)->handle($company, $user, $user, $worker, true);
+    expect($issued['authorization']->expires_at)->toBeNull();
+
+    $this->travel(40)->days();
+    $first = $this->withToken($token)->postJson('/api/v1/time/me/device-binding/challenge', [
+        'authorization_code' => $issued['authorization_code'], 'device_name' => 'iPhone A',
+    ])->assertOk()->json('data');
+    $second = $this->withToken($token)->postJson('/api/v1/time/me/device-binding/challenge', [
+        'authorization_code' => $issued['authorization_code'], 'device_name' => 'iPhone B',
+    ])->assertOk()->json('data');
+    expect($first['authorization_id'])->not->toBe($second['authorization_id'])
+        ->and($issued['authorization']->refresh()->status)->toBe(MobileDeviceBindingAuthorization::STATUS_PENDING);
+
+    $key = <<<'PEM'
+-----BEGIN PRIVATE KEY-----
+MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgkNzeTcOuga3rNnYm
+Yhyv6Ju3Qxfy4xjCQC9ylDyVhfehRANCAATvry0fKoOa22Bxs4JE6Rwbf9NlGrvt
+g3WABzqxvdEk7/00UWWKGvkjel1DtLX38W4uzLMtuWKfg9Mt91bHeZk1
+-----END PRIVATE KEY-----
+PEM;
+    $details = openssl_pkey_get_details(openssl_pkey_get_private($key));
+    $spki = base64_decode(preg_replace('/-----[^-]+-----|\s+/', '', $details['key']));
+    $encode = fn (string $bytes): string => rtrim(strtr(base64_encode($bytes), '+/', '-_'), '=');
+    openssl_sign($first['payload'], $signature, $key, OPENSSL_ALGO_SHA256);
+    $this->withToken($token)->postJson('/api/v1/time/me/device-binding/complete', [
+        'authorization_id' => $first['authorization_id'], 'public_key_spki' => $encode($spki),
+        'signature' => $encode($signature),
+    ])->assertCreated()->assertJsonPath('data.binding.device_name', 'iPhone A');
+
+    $secondKey = <<<'PEM'
+-----BEGIN PRIVATE KEY-----
+MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQggRR7Sin8aINTsg4p
+Jbio4ArurGlsb4q+1MdXWVzP0sGhRANCAATzbu/t5/Q5bCPwBL3jYLQ0mJ9EcJGO
+IS8YQxv61ftSJDhkWmnQKBc+JS1i1Ndb9u5eB301T+uLHXyBKXrWb0P4
+-----END PRIVATE KEY-----
+PEM;
+    $details = openssl_pkey_get_details(openssl_pkey_get_private($secondKey));
+    $secondSpki = base64_decode(preg_replace('/-----[^-]+-----|\s+/', '', $details['key']));
+    openssl_sign($second['payload'], $signature, $secondKey, OPENSSL_ALGO_SHA256);
+    $this->withToken($token)->postJson('/api/v1/time/me/device-binding/complete', [
+        'authorization_id' => $second['authorization_id'], 'public_key_spki' => $encode($secondSpki),
+        'signature' => $encode($signature),
+    ])->assertCreated()->assertJsonPath('data.binding.device_name', 'iPhone B');
+
+    $third = $this->withToken($token)->postJson('/api/v1/time/me/device-binding/challenge', [
+        'authorization_code' => $issued['authorization_code'], 'device_name' => 'iPhone C',
+    ])->assertOk()->json('data');
+    app(RevokeReviewBindingAuthorizationAction::class)->handle($company, $user, $user);
+    $this->withToken($token)->postJson('/api/v1/time/me/device-binding/challenge', [
+        'authorization_code' => $issued['authorization_code'], 'device_name' => 'iPhone D',
+    ])->assertUnprocessable();
+    openssl_sign($third['payload'], $signature, $key, OPENSSL_ALGO_SHA256);
+    $this->withToken($token)->postJson('/api/v1/time/me/device-binding/complete', [
+        'authorization_id' => $third['authorization_id'], 'public_key_spki' => $encode($spki),
+        'signature' => $encode($signature),
+    ])->assertUnprocessable();
+    expect(MobileDeviceBinding::count())->toBe(2);
+});
+
+it('limits the demo authorization to one selected identity and superadministrator issuance', function (): void {
+    [$company, $user, $worker] = personalSecurityContext();
+    [$otherCompany, $otherUser, $otherWorker] = personalSecurityContext();
+    $action = app(CreateMobileDeviceBindingAuthorizationAction::class);
+    $issued = $action->handle($company, $user, $user, $worker, true);
+    expect(fn () => $action->handle($otherCompany, $otherUser, $otherUser, $otherWorker, true))
+        ->toThrow(InvalidArgumentException::class);
+    expect(fn () => app(StartMobileDeviceBindingChallengeAction::class)
+        ->handle($otherCompany, $otherUser, $otherWorker, $issued['authorization_code'], 'Otro iPhone'))
+        ->toThrow(InvalidArgumentException::class);
+
+    $user->forceFill(['global_role' => null])->save();
+    expect(fn () => $action->handle($company, $user, $user, $worker, true))->toThrow(InvalidArgumentException::class);
+});

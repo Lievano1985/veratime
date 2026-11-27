@@ -287,6 +287,32 @@ class UserManagementTest extends TestCase
         ]);
     }
 
+    public function test_superadmin_can_issue_and_revoke_a_demo_code_from_edit_user(): void
+    {
+        [$company, $admin] = $this->companyUser(RoleKey::ADMIN_EMPRESA);
+        $admin->forceFill(['global_role' => RoleKey::SUPER_ADMIN])->save();
+        [, $target] = $this->companyUser(RoleKey::RH_OPERATIVO, $company);
+        $worker = Worker::factory()->for($company)->create();
+        UserWorkerLink::create([
+            'company_id' => $company->id, 'user_id' => $target->id,
+            'worker_id' => $worker->id, 'status' => 'active',
+        ]);
+        $this->actingAs($admin)->withSession(['current_company_id' => $company->id]);
+        Volt::test('users.index')
+            ->call('openEditPanel', $target->id)
+            ->assertSee('Generar código demo reutilizable')
+            ->call('authorizeMobileDevice', true)
+            ->assertHasNoErrors()
+            ->assertSee('Código demo generado.')
+            ->call('revokeReviewCode')
+            ->assertHasNoErrors()
+            ->assertSet('mobileDeviceBindingAuthorizationCode', null)
+            ->assertSee('Código demo revocado.');
+        $this->assertDatabaseHas('mobile_device_binding_authorizations', [
+            'user_id' => $target->id, 'expires_at' => null, 'review_slot' => null, 'status' => 'revoked',
+        ]);
+    }
+
     /**
      * @return array{0: Company, 1: User}
      */

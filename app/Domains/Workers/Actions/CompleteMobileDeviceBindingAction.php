@@ -25,6 +25,17 @@ class CompleteMobileDeviceBindingAction
                 throw new InvalidArgumentException('El desafío de vinculación no es válido o venció.');
             }
 
+            if ($authorization->review_parent_id) {
+                $parent = MobileDeviceBindingAuthorization::query()->lockForUpdate()->find($authorization->review_parent_id);
+                if (! $parent || $parent->review_slot !== 1 || $parent->status !== MobileDeviceBindingAuthorization::STATUS_PENDING
+                    || $parent->company_id !== $company->id || $parent->user_id !== $user->id || $parent->worker_id !== $worker->id
+                    || $user->status !== 'active' || ! $user->hasActiveMembershipInCompany($company)
+                    || $worker->status !== 'active' || ! $user->workerLinks()->where('company_id', $company->id)
+                        ->where('worker_id', $worker->id)->where('status', 'active')->exists()) {
+                    throw new InvalidArgumentException('La autorización demo fue revocada o la cuenta dejó de estar activa.');
+                }
+            }
+
             $challenge = Crypt::decryptString((string) $authorization->challenge_encrypted);
             if (! hash_equals((string) $authorization->challenge_hash, hash('sha256', $challenge))) {
                 throw new InvalidArgumentException('El desafío de vinculación no es válido.');

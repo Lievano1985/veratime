@@ -211,7 +211,7 @@ new class extends Component
         Session::flash('status', 'Vínculo revocado; el historial laboral se conserva.');
     }
 
-    public function authorizeMobileDevice(CurrentCompany $currentCompany, CreateMobileDeviceBindingAuthorizationAction $action): void
+    public function authorizeMobileDevice(CurrentCompany $currentCompany, CreateMobileDeviceBindingAuthorizationAction $action, bool $forReview = false): void
     {
         $company = $this->currentCompanyOrFail($currentCompany);
         $user = $this->userForCompany($company, (int) $this->editingUserId);
@@ -223,13 +223,26 @@ new class extends Component
         }
 
         try {
-            $issued = $action->handle($company, auth()->user(), $user, $worker);
+            $issued = $action->handle($company, auth()->user(), $user, $worker, $forReview);
         } catch (\InvalidArgumentException $exception) {
             throw ValidationException::withMessages(['linkedWorkerId' => $exception->getMessage()]);
         }
 
         $this->mobileDeviceBindingAuthorizationCode = $issued['authorization_code'];
-        Session::flash('status', 'Código de vinculación móvil generado. Se muestra una sola vez y vence en 15 minutos.');
+        Session::flash('status', $forReview
+            ? 'Código demo generado. Es reutilizable y estará disponible hasta que lo revoques. Guarda una copia segura para App Review.'
+            : 'Código de vinculación móvil generado. Se muestra una sola vez y vence en 15 minutos.');
+    }
+
+    public function revokeReviewCode(CurrentCompany $currentCompany, \App\Domains\Workers\Actions\RevokeReviewBindingAuthorizationAction $action): void
+    {
+        $company = $this->currentCompanyOrFail($currentCompany);
+        $user = $this->userForCompany($company, (int) $this->editingUserId);
+        Gate::authorize('update', [$user, $company]);
+        abort_unless(auth()->user()->isSuperAdmin(), 403);
+        $action->handle($company, auth()->user(), $user);
+        $this->mobileDeviceBindingAuthorizationCode = null;
+        Session::flash('status', 'Código demo revocado. Puedes revocar cada teléfono en Dispositivos vinculados.');
     }
 
     public function revokeMobileDevice(int $bindingId, CurrentCompany $currentCompany, RevokeMobileDeviceBindingAction $action): void
@@ -608,6 +621,18 @@ new class extends Component
                                     <span wire:loading.remove wire:target="authorizeMobileDevice">Generar código de vinculación</span>
                                     <span wire:loading wire:target="authorizeMobileDevice">Generando código…</span>
                                 </button>
+                                @if (auth()->user()->isSuperAdmin())
+                                    <div class="mt-4 space-y-3 border-t border-surface-line pt-4">
+                                        <p class="text-sm font-semibold">Cuenta de demostración para App Review</p>
+                                        <p class="text-xs text-surface-muted">Un único código activo para una cuenta demo con datos ficticios. Permite vincular varios iPhone hasta su revocación. Cada teléfono verifica su propia clave.</p>
+                                        <button type="button" wire:click="authorizeMobileDevice(true)"
+                                            wire:confirm="¿Autorizar esta cuenta como la única cuenta demo? Confirma que utiliza datos ficticios."
+                                            wire:loading.attr="disabled" class="btn-primary">Generar código demo reutilizable</button>
+                                        <button type="button" wire:click="revokeReviewCode"
+                                            wire:confirm="¿Revocar el código demo de esta cuenta? Los teléfonos ya vinculados se revocan por separado."
+                                            wire:loading.attr="disabled" class="btn-danger">Revocar código demo</button>
+                                    </div>
+                                @endif
 
                                 @if ($mobileDeviceBindingAuthorizationCode)
                                     <div class="mt-3 rounded-lg border border-status-warn-line bg-status-warn-bg p-3">

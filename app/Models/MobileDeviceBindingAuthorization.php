@@ -25,11 +25,13 @@ class MobileDeviceBindingAuthorization extends Model
         'company_id', 'user_id', 'worker_id', 'created_by_user_id', 'public_id',
         'authorization_secret_hash', 'status', 'expires_at', 'challenge_hash', 'challenge_encrypted',
         'requested_device_name', 'challenge_issued_at', 'challenge_expires_at', 'consumed_at',
+        'review_slot', 'review_parent_id',
     ];
 
     protected function casts(): array
     {
         return [
+            'review_slot' => 'integer',
             'expires_at' => 'immutable_datetime',
             'challenge_issued_at' => 'immutable_datetime',
             'challenge_expires_at' => 'immutable_datetime',
