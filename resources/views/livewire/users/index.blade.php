@@ -245,6 +245,22 @@ new class extends Component
         Session::flash('status', 'Código demo revocado. Puedes revocar cada teléfono en Dispositivos vinculados.');
     }
 
+    public function archiveMobileDevice(int $bindingId, CurrentCompany $currentCompany, \App\Domains\Workers\Actions\ArchiveRevokedMobileDeviceBindingAction $action): void
+    {
+        $company = $this->currentCompanyOrFail($currentCompany);
+        $user = $this->userForCompany($company, (int) $this->editingUserId);
+        Gate::authorize('update', [$user, $company]);
+        $binding = MobileDeviceBinding::query()->where('company_id', $company->id)
+            ->where('user_id', $user->id)->where('worker_id', $this->linkedWorkerId)->findOrFail($bindingId);
+        try {
+            $action->handle($binding, auth()->user());
+        } catch (\InvalidArgumentException $exception) {
+            throw ValidationException::withMessages(['linkedWorkerId' => $exception->getMessage()]);
+        }
+        $this->resetValidation('linkedWorkerId');
+        Session::flash('status', 'Dispositivo eliminado de la lista. Se conserva la evidencia de asistencia.');
+    }
+
     public function revokeMobileDevice(int $bindingId, CurrentCompany $currentCompany, RevokeMobileDeviceBindingAction $action): void
     {
         $company = $this->currentCompanyOrFail($currentCompany);
@@ -317,6 +333,7 @@ new class extends Component
             'linkWorkers' => $company->workers()->where('status', 'active')->orderBy('full_name')->get(),
             'mobileDeviceBindings' => $this->editingUserId && $this->linkedWorkerId
                 ? MobileDeviceBinding::query()
+                    ->whereNull('archived_at')
                     ->where('company_id', $company->id)
                     ->where('user_id', $this->editingUserId)
                     ->where('worker_id', $this->linkedWorkerId)
@@ -657,6 +674,10 @@ new class extends Component
                                                     <x-ui.badge variant="{{ $binding->status === 'active' ? 'success' : 'danger' }}">{{ $binding->status === 'active' ? 'Autorizado' : 'Revocado' }}</x-ui.badge>
                                                     @if ($binding->status === 'active')
                                                         <button type="button" wire:click="revokeMobileDevice({{ $binding->id }})" wire:confirm="Este teléfono ya no podrá usarse para marcajes que exijan dispositivo autorizado. ¿Continuar?" class="btn-danger btn-sm">Revocar</button>
+                                                    @elseif ($binding->status === 'revoked')
+                                                        <button type="button" wire:click="archiveMobileDevice({{ $binding->id }})"
+                                                            wire:confirm="¿Eliminar este dispositivo revocado de la lista? La evidencia de asistencia se conserva."
+                                                            wire:loading.attr="disabled" class="btn-danger btn-sm">Eliminar de la lista</button>
                                                     @endif
                                                 </div>
                                             </div>

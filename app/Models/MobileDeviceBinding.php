@@ -19,7 +19,7 @@ class MobileDeviceBinding extends Model
 
     protected function casts(): array
     {
-        return ['activated_at' => 'immutable_datetime', 'revoked_at' => 'immutable_datetime'];
+        return ['activated_at' => 'immutable_datetime', 'revoked_at' => 'immutable_datetime', 'archived_at' => 'immutable_datetime'];
     }
 
     protected static function booted(): void

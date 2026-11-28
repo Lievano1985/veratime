@@ -313,6 +313,31 @@ class UserManagementTest extends TestCase
         ]);
     }
 
+    public function test_manager_can_remove_only_revoked_devices_from_the_user_list(): void
+    {
+        [$company, $admin] = $this->companyUser(RoleKey::ADMIN_EMPRESA);
+        [, $target] = $this->companyUser(RoleKey::RH_OPERATIVO, $company);
+        $worker = Worker::factory()->for($company)->create();
+        UserWorkerLink::create([
+            'company_id' => $company->id, 'user_id' => $target->id,
+            'worker_id' => $worker->id, 'status' => 'active',
+        ]);
+        $active = MobileDeviceBinding::factory()->for($company)->for($target)->for($worker)
+            ->create(['device_name' => 'Telefono activo']);
+        $revoked = MobileDeviceBinding::factory()->for($company)->for($target)->for($worker)
+            ->create(['device_name' => 'Telefono anterior', 'status' => 'revoked', 'revoked_at' => now()]);
+        $this->actingAs($admin)->withSession(['current_company_id' => $company->id]);
+        $component = Volt::test('users.index')->call('openEditPanel', $target->id)
+            ->assertSee('Telefono anterior')->assertSee('Eliminar de la lista');
+        $component->call('archiveMobileDevice', $active->id)->assertHasErrors('linkedWorkerId');
+        $component->call('archiveMobileDevice', $revoked->id)->assertHasNoErrors()
+            ->assertDontSee('Telefono anterior')->assertSee('Telefono activo');
+        $this->assertNotNull($revoked->refresh()->archived_at);
+        $this->assertSame('revoked', $revoked->status);
+        $this->assertNull($active->refresh()->archived_at);
+        $this->assertDatabaseHas('mobile_device_bindings', ['id' => $revoked->id]);
+    }
+
     /**
      * @return array{0: Company, 1: User}
      */

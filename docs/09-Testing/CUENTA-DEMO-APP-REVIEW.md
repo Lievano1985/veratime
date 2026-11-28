@@ -1,5 +1,7 @@
 # Vinculación de la cuenta demo para App Review
 
+Las tarjetas revocadas incluyen **Eliminar de la lista**. Tras confirmar, se registra `archived_at` y se retiran de Usuarios y de la lista personal de dispositivos. El registro sigue revocado y las referencias de eventos y evidencias se conservan. Requiere aplicar `2026_11_28_000000_archive_revoked_mobile_bindings.php`. Un dispositivo activo debe revocarse antes de eliminar su tarjeta.
+
 El superadministrador puede designar una sola cuenta para un código demo activo en **Usuarios → Editar → Dispositivo móvil → Cuenta de demostración para App Review**. Debe seleccionar una cuenta y trabajador con vínculo activo y datos ficticios en una empresa de demostración. El sistema identifica la excepción por la autorización guardada; no depende del nombre ni del correo de la cuenta.
 
 Pulsa **Generar código demo reutilizable**, confirma el destino de pruebas y guarda el código mostrado una vez. Apple usará el correo y contraseña de esa cuenta y el mismo código en cada iPhone. Comparte esas credenciales únicamente en App Review Information. El código autoriza vinculación después del inicio de sesión.

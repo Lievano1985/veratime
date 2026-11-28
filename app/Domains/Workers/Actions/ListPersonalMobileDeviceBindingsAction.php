@@ -17,6 +17,7 @@ class ListPersonalMobileDeviceBindingsAction
             ->where('company_id', $company->id)
             ->where('user_id', $user->id)
             ->where('worker_id', $worker->id)
+            ->whereNull('archived_at')
             ->latest('activated_at')
             ->get();
     }
