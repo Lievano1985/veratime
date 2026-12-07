@@ -73,6 +73,70 @@
         .feature-carousel::-webkit-scrollbar {
             display: none;
         }
+
+        body { overflow-x: clip; }
+        #checapp { scroll-margin-top: 100px; }
+        .checapp-banner { position: relative; isolation: isolate; overflow: hidden; padding: 48px; border-radius: 32px; background: #021939; color: #fff; }
+        .checapp-layout { position: relative; display: grid; grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr); align-items: center; gap: 36px; }
+        .app-gallery { position: relative; width: 100%; max-width: 500px; min-width: 0; margin: 0 auto; }
+        .app-gallery::before { content: ''; position: absolute; inset: 10% -4% 14%; border-radius: 50%; background: radial-gradient(ellipse, #087bce70, transparent 70%); pointer-events: none; }
+        .app-gallery-stage { position: relative; width: 100%; aspect-ratio: 1.04; }
+        .app-phone { position: absolute; overflow: hidden; padding: 5px; border: 1px solid #ffffff50; border-radius: 27px; background: #12233d; box-shadow: 0 24px 50px #0006; }
+        .app-phone img { display: block; width: 100%; height: auto; border-radius: 21px; }
+        .app-phone-left { left: 2%; top: 12%; width: 36%; transform: rotate(-10deg); }
+        .app-phone-right { right: 2%; top: 12%; width: 36%; transform: rotate(10deg); }
+        .app-phone-main { z-index: 2; top: 0; left: 50%; width: 44%; transform: translateX(-50%); box-shadow: 0 30px 65px #0008; }
+        .app-gallery-label { position: relative; z-index: 3; width: fit-content; margin: 8px auto 0; padding: 9px 14px; border: 1px solid #ffffff30; border-radius: 999px; background: #10335d; color: #d5edff; font-size: 11px; font-weight: 600; letter-spacing: .03em; text-align: center; }
+        .app-gallery-nav { position: relative; display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; margin-top: 16px; }
+        .app-gallery-nav button { border: 1px solid transparent; border-radius: 999px; padding: 8px 11px; color: #c1cfe0; font-size: 11px; font-weight: 600; cursor: pointer; transition: background .2s, color .2s; }
+        .app-gallery-nav button:hover { background: #ffffff12; color: #fff; }
+        .app-gallery-nav button[aria-pressed="true"] { border-color: #54beff55; background: #1686df30; color: #fff; }
+        .app-gallery-nav button:focus-visible { outline: 2px solid #29b6f6; outline-offset: 3px; }
+
+        .biometric-section {
+            margin-top: 56px;
+            padding: 36px;
+            display: grid;
+            grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr);
+            align-items: center;
+            gap: 40px;
+            border: 1px solid #dce8f7;
+            border-radius: 28px;
+            background: linear-gradient(135deg, #f4f8ff, #fff);
+            scroll-margin-top: 100px;
+        }
+
+        .biometric-section figure { margin: 0; min-width: 0; }
+        .biometric-section img { display: block; width: 100%; height: auto; border-radius: 20px; }
+        .biometric-section figcaption { margin-top: 12px; color: #6b7a90; font-size: 11px; line-height: 1.5; }
+        .biometric-copy { min-width: 0; }
+        .biometric-eyebrow { margin: 0 0 12px; color: #0067e4; font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+        .biometric-title { margin: 0; color: #021939; font-family: var(--font-display); font-size: clamp(25px, 2.5vw, 32px); font-weight: 700; line-height: 1.2; letter-spacing: -.03em; }
+        .biometric-intro { margin: 16px 0 22px; color: #6b7a90; font-size: 14px; line-height: 1.75; }
+        .biometric-options { display: grid; gap: 14px; }
+        .biometric-option { padding: 16px 18px; border: 1px solid #dce8f7; border-radius: 14px; background: #fff; }
+        .biometric-option h4 { margin: 0 0 5px; color: #021939; font-size: 14px; font-weight: 700; }
+        .biometric-option p { margin: 0; color: #6b7a90; font-size: 13px; line-height: 1.65; }
+        .biometric-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+
+        @media (max-width: 900px) {
+            .checapp-layout { grid-template-columns: minmax(0, 1fr); gap: 36px; }
+            .app-gallery { max-width: 430px; }
+            .biometric-section { grid-template-columns: minmax(0, 1fr); gap: 28px; padding: 28px; }
+            .biometric-section figure { max-width: 580px; width: 100%; margin-inline: auto; }
+        }
+
+        @media (max-width: 480px) {
+            .checapp-banner { padding: 32px 22px; border-radius: 24px; }
+            .app-phone { padding: 3px; border-radius: 18px; }
+            .app-phone img { border-radius: 14px; }
+            .app-gallery-nav { gap: 2px; }
+            .app-gallery-nav button { padding: 8px; font-size: 10px; }
+            .biometric-section { margin-top: 36px; padding: 20px; border-radius: 22px; }
+            .biometric-section img { border-radius: 14px; }
+            .biometric-title { font-size: 22px; }
+            .biometric-actions { flex-direction: column; align-items: stretch; }
+        }
     </style>
 </head>
 
@@ -362,9 +426,9 @@
     {{-- App móvil --}}
     <section id="checapp" class="overflow-hidden border-t border-surface-line bg-[#eef6ff]">
         <div class="mx-auto max-w-6xl px-6 py-16 sm:py-20">
-            <div class="relative isolate overflow-hidden rounded-[32px] bg-brand-navy px-6 py-10 text-white sm:px-10 lg:px-14">
+            <div class="checapp-banner">
                 <div aria-hidden="true" class="pointer-events-none absolute -right-24 -top-32 h-[32rem] w-[32rem] rounded-full bg-brand-blue/30 blur-3xl"></div>
-                <div class="relative grid items-center gap-10 lg:grid-cols-[1.2fr_0.8fr]">
+                <div class="checapp-layout">
                     <div>
                         <span class="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-semibold text-white"><span class="h-2 w-2 rounded-full bg-brand-sky" aria-hidden="true"></span>Vera ChecApp · iOS y Android</span>
                         <h2 class="font-display mt-5 max-w-xl text-3xl font-bold leading-tight text-white sm:text-4xl">Tu jornada,<br><span class="text-brand-sky">siempre a la mano.</span></h2>
@@ -391,17 +455,25 @@
                         </div>
                         <p class="mt-5 text-xs leading-relaxed text-white/65">El acceso y las funciones de marcaje dependen de la cuenta y las políticas de tu empresa.</p>
                     </div>
-                    <div class="relative mx-auto w-full max-w-xs py-4" aria-hidden="true">
-                        <div class="absolute inset-8 rounded-full bg-brand-sky/20 blur-3xl"></div>
-                        <div class="relative mx-auto w-60 rotate-3 rounded-[38px] border-[7px] border-[#263b57] bg-white p-4 pb-6 shadow-2xl sm:w-64">
-                            <div class="mx-auto mb-5 h-4 w-20 rounded-full bg-brand-navy"></div>
-                            <div class="flex items-center gap-2 text-brand-navy"><span class="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-blue text-lg font-bold text-white">V</span><div><p class="text-sm font-bold">Vera ChecApp</p><p class="text-[10px] text-surface-muted">Tu jornada conectada</p></div></div>
-                            <div class="mt-5 rounded-2xl bg-[#eef6ff] p-4 text-brand-navy"><svg class="mb-3 h-7 w-7 text-brand-blue" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">{!! $heroIcons['clock'] !!}</svg><p class="text-sm font-bold">Horarios y marcajes</p><p class="mt-1 text-xs leading-relaxed text-surface-muted">La información de tu jornada, en un mismo lugar.</p></div>
-                            <div class="mt-3 grid grid-cols-2 gap-2 text-center text-xs font-semibold text-brand-navy"><div class="rounded-xl border border-blue-100 p-3">Entrada</div><div class="rounded-xl border border-blue-100 p-3">Salida</div><div class="rounded-xl border border-blue-100 p-3">Pausas</div><div class="rounded-xl border border-blue-100 p-3">Horarios</div></div>
-                            <p class="mt-5 text-center text-[10px] text-surface-muted">Vista ilustrativa</p>
+                    <figure class="app-gallery" aria-label="Capturas reales de Vera ChecApp para iOS">
+                        <div class="app-gallery-stage">
+                            <div class="app-phone app-phone-left" aria-hidden="true"><img data-app-screen-left src="{{ asset('images/marketing/checapp-ios/03-horario.webp') }}" alt="" width="720" height="1558" loading="lazy"></div>
+                            <div class="app-phone app-phone-right" aria-hidden="true"><img data-app-screen-right src="{{ asset('images/marketing/checapp-ios/05-acceso.webp') }}" alt="" width="720" height="1558" loading="lazy"></div>
+                            <div class="app-phone app-phone-main"><img data-app-screen-main src="{{ asset('images/marketing/checapp-ios/02-inicio-trabajando.webp') }}" alt="Pantalla real de iOS: jornada en curso, inicio de pausa y registro de salida." width="720" height="1558" loading="lazy"></div>
                         </div>
-                        <div class="relative mx-auto -mt-4 flex w-fit items-center gap-2 rounded-full border border-blue-100 bg-white px-4 py-3 text-xs font-semibold text-brand-navy shadow-xl"><svg class="h-5 w-5 text-brand-blue" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">{!! $heroIcons['pin'] !!}</svg>Marcaje georreferenciado</div>
-                    </div>
+                        <figcaption class="app-gallery-label">Así se ve Vera ChecApp en tu iPhone</figcaption>
+                        <div class="app-gallery-nav" role="group" aria-label="Explorar pantallas de la app">
+                            @foreach ([
+                                ['01-inicio-entrada', 'Entrada', 'Registro de entrada'],
+                                ['02-inicio-trabajando', 'Jornada', 'Jornada en curso, inicio de pausa y registro de salida'],
+                                ['03-horario', 'Horario', 'Calendario y turno programado'],
+                                ['04-perfil', 'Perfil', 'Perfil, recordatorios y vinculación del iPhone'],
+                                ['05-acceso', 'Acceso', 'Inicio de sesión de Vera ChecApp'],
+                            ] as [$capture, $label, $description])
+                                <button type="button" data-app-screen-src="{{ asset('images/marketing/checapp-ios/'.$capture.'.webp') }}" data-app-screen-alt="Pantalla real de iOS: {{ $description }}." aria-label="Ver pantalla de {{ $label }}" aria-pressed="{{ $capture === '02-inicio-trabajando' ? 'true' : 'false' }}">{{ $label }}</button>
+                            @endforeach
+                        </div>
+                    </figure>
                 </div>
             </div>
         </div>
@@ -463,22 +535,29 @@
                     </article>
                 @endforeach
             </div>
-            <div class="mt-12 grid overflow-hidden rounded-[28px] border border-[#cfe2fb] bg-[#f2f7fe] lg:grid-cols-2">
-                <figure class="relative min-h-64 overflow-hidden">
-                    <img src="{{ asset('images/marketing/biometric-attendance.webp') }}" alt="Persona registrando su asistencia con la huella en un reloj biométrico." width="1536" height="1024" loading="lazy" class="h-full w-full object-cover">
-                    <figcaption class="absolute bottom-4 left-4 rounded-full bg-brand-navy/85 px-3 py-1.5 text-xs text-white">Imagen ilustrativa · Equipo de referencia</figcaption>
+            <div id="biometricos" class="biometric-section" aria-labelledby="biometric-title">
+                <figure>
+                    <img src="{{ asset('images/marketing/biometric-attendance.webp') }}" alt="Persona registrando su asistencia con la huella en un reloj biométrico." width="1536" height="1024" loading="lazy">
+                    <figcaption>Imagen ilustrativa. El modelo se selecciona según las necesidades de tu operación.</figcaption>
                 </figure>
-                <div class="flex flex-col items-start justify-center p-7 sm:p-10">
-                    <p class="text-xs font-bold uppercase tracking-wide text-brand-blue">Conecta tus equipos con Vera Time</p>
-                    <h3 class="font-display mt-3 text-2xl font-bold leading-snug text-brand-navy sm:text-3xl">Tus biométricos también pueden ser parte.</h3>
-                    <p class="mt-4 text-sm leading-relaxed text-surface-muted sm:text-base">Integramos relojes biométricos que cumplan con las características técnicas compatibles con Vera Time. Revisamos el modelo, el protocolo de comunicación y la conectividad para confirmar su integración.</p>
-                    <ul class="mt-5 space-y-3 text-sm text-brand-navy">
-                        @foreach (['Validación de modelo y características técnicas', 'Vinculación del equipo, centro y trabajadores', 'Recepción de checadas para revisar tus jornadas'] as $benefit)
-                            <li class="flex items-start gap-2"><span aria-hidden="true" class="text-brand-blue">✓</span>{{ $benefit }}</li>
-                        @endforeach
-                    </ul>
-                    <p class="mt-5 text-xs leading-relaxed text-surface-muted">La identificación por rostro o huella se realiza en el equipo. Vera Time integra los eventos de asistencia. La compatibilidad se confirma para cada modelo y configuración.</p>
-                    <button type="button" data-demo-modal-open class="btn-primary mt-6">Consultar mi biométrico <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+                <div class="biometric-copy">
+                    <p class="biometric-eyebrow">Equipos compatibles · Integración con Vera Time</p>
+                    <h3 id="biometric-title" class="biometric-title">El biométrico adecuado,<br>conectado a tu operación.</h3>
+                    <p class="biometric-intro">Trabajamos con modelos y configuraciones compatibles con Vera Time. Te ayudamos a elegir la opción adecuada para recibir tus checadas en la plataforma.</p>
+                    <div class="biometric-options">
+                        <div class="biometric-option">
+                            <h4>¿Ya tienes un equipo?</h4>
+                            <p>Revisamos su modelo, protocolo de comunicación y conectividad antes de confirmar si cumple con los requisitos de integración.</p>
+                        </div>
+                        <div class="biometric-option">
+                            <h4>¿Necesitas un biométrico?</h4>
+                            <p>Podemos proporcionarte o venderte un equipo compatible como parte del servicio. Te asesoramos para elegirlo según tu operación.</p>
+                        </div>
+                    </div>
+                    <div class="biometric-actions">
+                        <button type="button" data-demo-modal-open class="btn-primary">Cotizar equipo compatible <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+                        <button type="button" data-demo-modal-open class="btn-outline">Validar mi equipo</button>
+                    </div>
                 </div>
             </div>
 
@@ -782,6 +861,23 @@
             carousel.addEventListener('mouseleave', restartAutoplay);
             carousel.addEventListener('focusin', () => clearInterval(autoplay));
             carousel.addEventListener('focusout', restartAutoplay);
+
+            const appScreenButtons = [...document.querySelectorAll('[data-app-screen-src]')];
+            const appScreenMain = document.querySelector('[data-app-screen-main]');
+            const appScreenLeft = document.querySelector('[data-app-screen-left]');
+            const appScreenRight = document.querySelector('[data-app-screen-right]');
+
+            appScreenButtons.forEach((button, index) => {
+                button.addEventListener('click', () => {
+                    if (!appScreenMain || !appScreenLeft || !appScreenRight) return;
+
+                    appScreenMain.src = button.dataset.appScreenSrc;
+                    appScreenMain.alt = button.dataset.appScreenAlt;
+                    appScreenLeft.src = appScreenButtons[(index + appScreenButtons.length - 1) % appScreenButtons.length].dataset.appScreenSrc;
+                    appScreenRight.src = appScreenButtons[(index + 1) % appScreenButtons.length].dataset.appScreenSrc;
+                    appScreenButtons.forEach((item) => item.setAttribute('aria-pressed', String(item === button)));
+                });
+            });
 
             const demoModal = document.querySelector('[data-demo-modal]');
             const openDemoModal = () => {
