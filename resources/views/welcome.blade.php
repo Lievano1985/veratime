@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ config('app.name', 'Vera Time') }} — Registro y evidencia de jornadas laborales</title>
     <meta name="description"
-        content="Planea horarios, registra asistencia desde kioscos autorizados y app móvil con georreferenciación, revisa jornadas y exporta resultados con Vera Time.">
+        content="Controla horarios y asistencia con Vera ChecApp para iOS y Android, kioscos autorizados y relojes biométricos compatibles. Revisa jornadas y exporta resultados con Vera Time.">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link
@@ -135,8 +135,8 @@
                         El tiempo de tu equipo,<br class="hidden xl:block"> con <span class="text-brand-blue">registros<br class="hidden xl:block"> verificables.</span>
                     </h1>
                     <p class="mt-6 max-w-[620px] text-base leading-relaxed text-surface-muted sm:text-lg 2xl:text-[1.3rem]">
-                        Planea horarios, registra asistencia desde kioscos autorizados o la app móvil con
-                        georreferenciación y revisa jornadas con información exportable para RH y nómina.
+                        Planea horarios y reúne la asistencia de Vera ChecApp para iOS y Android, kioscos autorizados y relojes biométricos compatibles. Usa la
+                        georreferenciación en la app y revisa jornadas con información exportable para RH y nómina.
                     </p>
 
                     @if (Route::has('login'))
@@ -158,7 +158,7 @@
                     @endif
 
                     <ul aria-label="Capacidades de Vera Time" class="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4 2xl:flex">
-                        @foreach ([['kiosk', 'Kioscos autorizados'], ['phone', 'App móvil'], ['pin', 'Geolocalización'], ['file', 'Evidencia verificable']] as [$icon, $label])
+                        @foreach ([['kiosk', 'Kioscos autorizados'], ['phone', 'App iOS y Android'], ['clock', 'Relojes biométricos'], ['file', 'Evidencia verificable']] as [$icon, $label])
                             <li class="hero-glass flex items-center gap-2 rounded-2xl border border-blue-100 px-3 py-3 text-xs font-semibold text-brand-navy 2xl:text-[13px]">
                                 <svg class="h-6 w-6 shrink-0 text-brand-blue" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{!! $heroIcons[$icon] !!}</svg>
                                 {{ $label }}
@@ -189,7 +189,7 @@
             <h2 class="font-display max-w-lg text-2xl font-bold leading-snug text-brand-navy sm:text-3xl">Cómo funciona</h2>
 
             <div class="mt-10 grid gap-10 sm:grid-cols-2 lg:grid-cols-4 lg:gap-8">
-                @foreach ([['01', 'Organiza tu operación', 'Configura centros y áreas, asigna responsables y carga trabajadores desde Excel.'], ['02', 'Planea la semana', 'Asigna horarios a varias personas y días a la vez. Reutiliza semanas y publica tu programación.'], ['03', 'Registra y revisa', 'Recibe marcajes desde kioscos autorizados o la app con georreferenciación. Compara horarios y registros y atiende las incidencias.'], ['04', 'Obtén resultados', 'Revisa jornadas, consulta proyecciones y cierra períodos para exportar resultados en Excel o CSV.']] as [$n, $title, $body])
+                @foreach ([['01', 'Organiza tu operación', 'Configura centros y áreas, asigna responsables y carga trabajadores desde Excel.'], ['02', 'Planea la semana', 'Asigna horarios a varias personas y días a la vez. Reutiliza semanas y publica tu programación.'], ['03', 'Registra y revisa', 'Recibe marcajes desde las apps de iOS y Android, kioscos autorizados y relojes biométricos compatibles. Compara horarios y registros y atiende las incidencias.'], ['04', 'Obtén resultados', 'Revisa jornadas, consulta proyecciones y cierra períodos para exportar resultados en Excel o CSV.']] as [$n, $title, $body])
                     <div class="border-t-2 border-brand-blue pt-4">
                         <span class="font-display text-sm font-semibold text-brand-blue">{{ $n }}</span>
                         <h3 class="mt-2 text-base font-bold text-brand-navy">{{ $title }}</h3>
@@ -238,7 +238,7 @@
                 <div id="feature-carousel" class="feature-carousel flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth pb-3">
                 @foreach ([
         ['Organización y equipo', ['Directorio e importación de trabajadores desde XLS y XLSX', 'Centros, áreas y departamentos', 'Multiempresa y multiusuario', 'Roles y alcances por centro o unidad', 'Consulta personal de horarios y marcajes'], true, '<circle cx="9" cy="8" r="3"/><path d="M3.5 20c0-3 2.5-5 5.5-5s5.5 2 5.5 5" stroke-linecap="round"/><circle cx="17" cy="8.5" r="2.3"/><path d="M15.5 12.5c2.4.3 4 2 4 4.5" stroke-linecap="round"/>'],
-        ['Registro de asistencia', ['Kioscos autorizados por la empresa', 'App móvil con georreferenciación para marcar', 'Entrada, salida y pausas', 'Ubicación y área autorizada según la política activa', 'Captura manual con motivo y responsable'], true, '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2" stroke-linecap="round" stroke-linejoin="round"/>'],
+        ['Registro de asistencia', ['Kioscos autorizados por la empresa', 'Vera ChecApp para iOS y Android', 'Integración con relojes biométricos compatibles', 'Entrada, salida y pausas', 'Ubicación y área autorizada según la política activa', 'Captura manual con motivo y responsable'], true, '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2" stroke-linecap="round" stroke-linejoin="round"/>'],
         ['Horarios y turnos', ['Asignación por grupos, filas y días', 'Turnos fijos, nocturnos, mixtos, flexibles, rotativos y guardias', 'Borradores, publicación y correcciones', 'Clonación de semanas y horarios habituales', 'Importación de programación desde Excel y CSV'], true, '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M8 3v4M16 3v4" stroke-linecap="round"/>'],
         ['Jornadas y prevención', ['Tiempo ordinario y extra doble y triple', 'Pausas, puntualidad, domingos y descansos', 'Comparación de horarios y marcajes', 'Acumulados y proyecciones semanales', 'Tablero operativo y alertas preventivas'], true, '<rect x="4.5" y="3.5" width="15" height="17" rx="2"/><path d="M8 8h8M8 12h3M8 16h3M14 12h2M14 16h2" stroke-linecap="round"/>'],
         ['Incidencias', ['Vacaciones, incapacidades y permisos', 'Ausencias documentadas con o sin goce', 'Revisión de registros incompletos y diferencias', 'Seguimiento por aviso con decisión y comentario', 'Correcciones y recálculo con antecedentes'], true, '<path d="M12 3.5l8 4.5v8l-8 4.5-8-4.5v-8L12 3.5z"/><path d="M12 9v4.5M12 16.5h.01" stroke-linecap="round"/>'],
@@ -364,14 +364,14 @@
             <div class="grid items-center gap-10 lg:grid-cols-2 lg:gap-14">
                 <div>
                     <h2 class="font-display max-w-lg text-2xl font-bold leading-snug text-brand-navy sm:text-3xl">
-                        Kiosco autorizado y app con marcaje georreferenciado.
+                        App, kiosco y biométricos. Una misma operación.
                     </h2>
                     <p class="mt-4 max-w-md text-sm leading-relaxed text-surface-muted sm:text-base">
                         El kiosco se coloca en un dispositivo dentro del centro de trabajo. Cada colaborador registra su
                         entrada, salida o pausa con su código y NIP desde una terminal previamente autorizada por la empresa.
                     </p>
                     <p class="mt-4 max-w-md text-sm leading-relaxed text-surface-muted sm:text-base">
-                        La app móvil permite marcar con georreferenciación. Configura las políticas de ubicación y
+                        Vera ChecApp para iOS y Android permite marcar con georreferenciación. Configura las políticas de ubicación y
                         dispositivo para validar los registros según tu operación. Las excepciones se pueden capturar
                         manualmente con motivo y responsable.
                     </p>
@@ -382,7 +382,7 @@
                         <span
                             class="inline-flex items-center rounded-full border border-surface-line bg-white px-3 py-1.5 text-xs font-medium">Captura
                             manual</span>
-                        <span class="inline-flex items-center rounded-full border border-surface-line bg-white px-3 py-1.5 text-xs font-medium">App móvil disponible</span>
+                        <span class="inline-flex items-center rounded-full border border-surface-line bg-white px-3 py-1.5 text-xs font-medium">App iOS y Android</span>
                         <span class="inline-flex items-center rounded-full border border-surface-line bg-white px-3 py-1.5 text-xs font-medium">Georreferenciación</span>
                         <span class="inline-flex items-center rounded-full border border-surface-line bg-white px-3 py-1.5 text-xs font-medium">Área autorizada según política</span>
                     </div>
@@ -393,6 +393,30 @@
                     <img src="{{ asset('images/marketing/shot-kiosco.png') }}" alt="Pantalla de kiosco de Vera Time"
                         class="block w-full">
                 </div>
+            </div>
+
+            <div class="mt-12 grid gap-5 lg:grid-cols-3">
+                @foreach ([
+                    ['phone', 'iOS y Android', 'Vera ChecApp', 'Tu equipo puede consultar sus horarios y registrar entradas, salidas y pausas desde el teléfono. La ubicación y la vinculación del dispositivo se aplican según la política de la empresa.', ['Consulta de horarios', 'Marcaje georreferenciado', 'Captura sin conexión con autorización']],
+                    ['kiosk', 'En tu centro de trabajo', 'Kioscos autorizados', 'Habilita una terminal compartida para que tus colaboradores registren asistencia con su código y NIP. Administra los equipos autorizados y el centro al que pertenecen.', ['Terminal compartida', 'Código y NIP', 'Acceso revocable']],
+                    ['clock', 'Equipos compatibles', 'Relojes biométricos conectados', 'Integra las checadas de relojes de asistencia compatibles con Vera Time. Vincula el identificador de cada trabajador y reúne los eventos del equipo con el resto de tu operación.', ['Vínculo por trabajador', 'Registros en una misma plataforma', 'Compatibilidad validada por equipo']],
+                ] as [$icon, $eyebrow, $title, $description, $features])
+                    <article class="rounded-2xl border border-[#cfe2fb] bg-[#f2f7fe] p-6 sm:p-7">
+                        <svg class="h-9 w-9 text-brand-blue" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{!! $heroIcons[$icon] !!}</svg>
+                        <p class="mt-5 text-xs font-bold uppercase tracking-wide text-brand-blue">{{ $eyebrow }}</p>
+                        <h3 class="font-display mt-2 text-xl font-bold text-brand-navy">{{ $title }}</h3>
+                        <p class="mt-3 text-sm leading-relaxed text-surface-muted">{{ $description }}</p>
+                        <ul class="mt-5 space-y-2">
+                            @foreach ($features as $feature)
+                                <li class="flex items-start gap-2 text-sm text-brand-navy"><span aria-hidden="true" class="text-brand-blue">✓</span>{{ $feature }}</li>
+                            @endforeach
+                        </ul>
+                    </article>
+                @endforeach
+            </div>
+            <div class="mt-6 flex flex-col items-start justify-between gap-4 rounded-2xl border border-surface-line p-5 sm:flex-row sm:items-center">
+                <p class="max-w-3xl text-sm leading-relaxed text-surface-muted">¿Ya tienes un reloj biométrico? Revisamos su modelo y conexión para confirmar la compatibilidad. La identificación por rostro o huella se realiza en el equipo; Vera Time integra los eventos de asistencia.</p>
+                <button type="button" data-demo-modal-open class="btn-outline shrink-0">Consultar integración</button>
             </div>
 
             <div class="relative left-1/2 mt-16 w-screen -translate-x-1/2 bg-brand-navy py-8 text-white shadow-[0_24px_48px_-32px_rgba(2,25,57,0.45)]">
