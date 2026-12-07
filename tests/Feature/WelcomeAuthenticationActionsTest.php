@@ -26,4 +26,31 @@ class WelcomeAuthenticationActionsTest extends TestCase
             ->assertSee('Cerrar sesión')
             ->assertDontSee('Iniciar sesión');
     }
+
+    public function test_store_buttons_offer_access_requests_when_listings_are_not_configured(): void
+    {
+        config()->set('services.checapp.app_store_url', null);
+        config()->set('services.checapp.google_play_url', null);
+
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertSee('Solicitar acceso a Vera ChecApp para iOS')
+            ->assertSee('Solicitar acceso a Vera ChecApp para Android')
+            ->assertDontSee('Descargar Vera ChecApp en App Store')
+            ->assertDontSee('Descargar Vera ChecApp en Google Play');
+    }
+
+    public function test_store_buttons_link_to_the_configured_listings(): void
+    {
+        config()->set('services.checapp.app_store_url', 'https://apps.apple.com/app/id123456789');
+        config()->set('services.checapp.google_play_url', 'https://play.google.com/store/apps/details?id=test.checapp');
+
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertSee('href="https://apps.apple.com/app/id123456789"', false)
+            ->assertSee('href="https://play.google.com/store/apps/details?id=test.checapp"', false)
+            ->assertSee('Descargar Vera ChecApp en App Store')
+            ->assertSee('Descargar Vera ChecApp en Google Play')
+            ->assertDontSee('Solicitar acceso a Vera ChecApp para');
+    }
 }

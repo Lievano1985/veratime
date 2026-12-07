@@ -80,7 +80,7 @@
 
     {{-- Nav --}}
     <header class="sticky top-0 z-10 border-b border-surface-line bg-white/80 backdrop-blur">
-        <div class="mx-auto flex max-w-6xl items-center justify-between px-6 py-3">
+        <div class="mx-auto flex max-w-7xl items-center justify-between gap-4 px-6 py-3">
             <a href="{{ url('/') }}" class="flex items-center gap-2">
                 <img src="{{ asset('images/logo vera time.png') }}" alt="Vera Time" class="h-14 w-auto">
             </a>
@@ -89,7 +89,8 @@
                 <a href="#producto" class="transition hover:text-brand-navy">Producto</a>
                 <a href="#como-funciona" class="transition hover:text-brand-navy">Cómo funciona</a>
                 <a href="#reforma" class="transition hover:text-brand-navy">Reforma 2027</a>
-                <a href="#kiosco" class="transition hover:text-brand-navy">Registro de asistencia</a>
+                <a href="#kiosco" class="transition hover:text-brand-navy">Asistencia</a>
+                <a href="#checapp" class="transition hover:text-brand-navy">Descarga la app</a>
                 <a href="#seguridad" class="transition hover:text-brand-navy">Seguridad</a>
                 <a href="#demo" class="transition hover:text-brand-navy">Agenda una demo</a>
             </nav>
@@ -358,6 +359,54 @@
         </div>
     </section>
 
+    {{-- App móvil --}}
+    <section id="checapp" class="overflow-hidden border-t border-surface-line bg-[#eef6ff]">
+        <div class="mx-auto max-w-6xl px-6 py-16 sm:py-20">
+            <div class="relative isolate overflow-hidden rounded-[32px] bg-brand-navy px-6 py-10 text-white sm:px-10 lg:px-14">
+                <div aria-hidden="true" class="pointer-events-none absolute -right-24 -top-32 h-[32rem] w-[32rem] rounded-full bg-brand-blue/30 blur-3xl"></div>
+                <div class="relative grid items-center gap-10 lg:grid-cols-[1.2fr_0.8fr]">
+                    <div>
+                        <span class="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-semibold text-white"><span class="h-2 w-2 rounded-full bg-brand-sky" aria-hidden="true"></span>Vera ChecApp · iOS y Android</span>
+                        <h2 class="font-display mt-5 max-w-xl text-3xl font-bold leading-tight text-white sm:text-4xl">Tu jornada,<br><span class="text-brand-sky">siempre a la mano.</span></h2>
+                        <p class="mt-5 max-w-lg text-base leading-relaxed text-white/80">Consulta tus horarios y registra entradas, salidas y pausas desde tu teléfono. Conecta a tu equipo con Vera Time, dentro y fuera del centro de trabajo.</p>
+                        <div class="mt-7 flex flex-wrap gap-3">
+                            @foreach ([
+                                ['ios', 'App Store', 'Para iPhone', config('services.checapp.app_store_url')],
+                                ['android', 'Google Play', 'Para Android', config('services.checapp.google_play_url')],
+                            ] as [$platform, $store, $device, $storeUrl])
+                                @if ($storeUrl)
+                                    <a href="{{ $storeUrl }}" target="_blank" rel="noopener noreferrer" aria-label="Descargar Vera ChecApp en {{ $store }}" class="group inline-flex min-h-16 min-w-48 items-center gap-3 rounded-2xl border border-white/25 bg-white px-5 py-3 text-brand-navy shadow-lg transition hover:-translate-y-1 hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-sky">
+                                @else
+                                    <button type="button" data-demo-modal-open aria-label="Solicitar acceso a Vera ChecApp para {{ $platform === 'ios' ? 'iOS' : 'Android' }}" class="group inline-flex min-h-16 min-w-48 items-center gap-3 rounded-2xl border border-white/25 bg-white px-5 py-3 text-left text-brand-navy shadow-lg transition hover:-translate-y-1 hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-sky">
+                                @endif
+                                    @if ($platform === 'ios')
+                                        <svg class="h-8 w-8 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.1 12.3c0-2 1.6-3 1.7-3.1-1-1.4-2.5-1.6-3-1.6-1.3-.2-2.5.8-3.1.8-.7 0-1.7-.8-2.8-.8-1.5 0-2.9.9-3.6 2.2-1.6 2.7-.4 6.8 1.1 9 .7 1.1 1.6 2.2 2.7 2.1 1.1 0 1.5-.7 2.9-.7 1.3 0 1.7.7 2.9.7s2-1.1 2.7-2.1c.9-1.3 1.3-2.5 1.3-2.6-.1 0-2.8-1.1-2.8-3.9ZM15 6.2c.6-.8 1.1-1.9 1-3-.9 0-2 .6-2.7 1.3-.6.7-1.1 1.8-1 2.9 1 .1 2.1-.5 2.7-1.2Z"/></svg>
+                                    @else
+                                        <svg class="h-8 w-8 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 5-2-3m12 3 2-3M5 10a7 7 0 0 1 14 0H5Zm0 3v5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-5M2 11v6m20-6v6M8 19v3m8-3v3"/><circle cx="9" cy="7.5" r=".7" fill="currentColor" stroke="none"/><circle cx="15" cy="7.5" r=".7" fill="currentColor" stroke="none"/></svg>
+                                    @endif
+                                    <span><span class="block text-[11px] font-medium">{{ $storeUrl ? 'Descárgala en' : 'Solicitar acceso' }}</span><span class="block text-lg font-bold leading-tight">{{ $storeUrl ? $store : $device }}</span></span>
+                                    <svg class="ml-auto h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+                                @if ($storeUrl)</a>@else</button>@endif
+                            @endforeach
+                        </div>
+                        <p class="mt-5 text-xs leading-relaxed text-white/65">El acceso y las funciones de marcaje dependen de la cuenta y las políticas de tu empresa.</p>
+                    </div>
+                    <div class="relative mx-auto w-full max-w-xs py-4" aria-hidden="true">
+                        <div class="absolute inset-8 rounded-full bg-brand-sky/20 blur-3xl"></div>
+                        <div class="relative mx-auto w-60 rotate-3 rounded-[38px] border-[7px] border-[#263b57] bg-white p-4 pb-6 shadow-2xl sm:w-64">
+                            <div class="mx-auto mb-5 h-4 w-20 rounded-full bg-brand-navy"></div>
+                            <div class="flex items-center gap-2 text-brand-navy"><span class="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-blue text-lg font-bold text-white">V</span><div><p class="text-sm font-bold">Vera ChecApp</p><p class="text-[10px] text-surface-muted">Tu jornada conectada</p></div></div>
+                            <div class="mt-5 rounded-2xl bg-[#eef6ff] p-4 text-brand-navy"><svg class="mb-3 h-7 w-7 text-brand-blue" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">{!! $heroIcons['clock'] !!}</svg><p class="text-sm font-bold">Horarios y marcajes</p><p class="mt-1 text-xs leading-relaxed text-surface-muted">La información de tu jornada, en un mismo lugar.</p></div>
+                            <div class="mt-3 grid grid-cols-2 gap-2 text-center text-xs font-semibold text-brand-navy"><div class="rounded-xl border border-blue-100 p-3">Entrada</div><div class="rounded-xl border border-blue-100 p-3">Salida</div><div class="rounded-xl border border-blue-100 p-3">Pausas</div><div class="rounded-xl border border-blue-100 p-3">Horarios</div></div>
+                            <p class="mt-5 text-center text-[10px] text-surface-muted">Vista ilustrativa</p>
+                        </div>
+                        <div class="relative mx-auto -mt-4 flex w-fit items-center gap-2 rounded-full border border-blue-100 bg-white px-4 py-3 text-xs font-semibold text-brand-navy shadow-xl"><svg class="h-5 w-5 text-brand-blue" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">{!! $heroIcons['pin'] !!}</svg>Marcaje georreferenciado</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
     {{-- Registro de asistencia / kiosco --}}
     <section id="kiosco" class="border-t border-surface-line bg-white">
         <div class="mx-auto max-w-6xl px-6 py-20">
@@ -414,9 +463,23 @@
                     </article>
                 @endforeach
             </div>
-            <div class="mt-6 flex flex-col items-start justify-between gap-4 rounded-2xl border border-surface-line p-5 sm:flex-row sm:items-center">
-                <p class="max-w-3xl text-sm leading-relaxed text-surface-muted">¿Ya tienes un reloj biométrico? Revisamos su modelo y conexión para confirmar la compatibilidad. La identificación por rostro o huella se realiza en el equipo; Vera Time integra los eventos de asistencia.</p>
-                <button type="button" data-demo-modal-open class="btn-outline shrink-0">Consultar integración</button>
+            <div class="mt-12 grid overflow-hidden rounded-[28px] border border-[#cfe2fb] bg-[#f2f7fe] lg:grid-cols-2">
+                <figure class="relative min-h-64 overflow-hidden">
+                    <img src="{{ asset('images/marketing/biometric-attendance.webp') }}" alt="Persona registrando su asistencia con la huella en un reloj biométrico." width="1536" height="1024" loading="lazy" class="h-full w-full object-cover">
+                    <figcaption class="absolute bottom-4 left-4 rounded-full bg-brand-navy/85 px-3 py-1.5 text-xs text-white">Imagen ilustrativa · Equipo de referencia</figcaption>
+                </figure>
+                <div class="flex flex-col items-start justify-center p-7 sm:p-10">
+                    <p class="text-xs font-bold uppercase tracking-wide text-brand-blue">Conecta tus equipos con Vera Time</p>
+                    <h3 class="font-display mt-3 text-2xl font-bold leading-snug text-brand-navy sm:text-3xl">Tus biométricos también pueden ser parte.</h3>
+                    <p class="mt-4 text-sm leading-relaxed text-surface-muted sm:text-base">Integramos relojes biométricos que cumplan con las características técnicas compatibles con Vera Time. Revisamos el modelo, el protocolo de comunicación y la conectividad para confirmar su integración.</p>
+                    <ul class="mt-5 space-y-3 text-sm text-brand-navy">
+                        @foreach (['Validación de modelo y características técnicas', 'Vinculación del equipo, centro y trabajadores', 'Recepción de checadas para revisar tus jornadas'] as $benefit)
+                            <li class="flex items-start gap-2"><span aria-hidden="true" class="text-brand-blue">✓</span>{{ $benefit }}</li>
+                        @endforeach
+                    </ul>
+                    <p class="mt-5 text-xs leading-relaxed text-surface-muted">La identificación por rostro o huella se realiza en el equipo. Vera Time integra los eventos de asistencia. La compatibilidad se confirma para cada modelo y configuración.</p>
+                    <button type="button" data-demo-modal-open class="btn-primary mt-6">Consultar mi biométrico <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+                </div>
             </div>
 
             <div class="relative left-1/2 mt-16 w-screen -translate-x-1/2 bg-brand-navy py-8 text-white shadow-[0_24px_48px_-32px_rgba(2,25,57,0.45)]">

@@ -2,6 +2,11 @@
 
 return [
 
+    'checapp' => [
+        'app_store_url' => env('VERA_CHECAPP_APP_STORE_URL', 'https://apps.apple.com/mx/app/vera-checapp/id6842451380'),
+        'google_play_url' => env('VERA_CHECAPP_GOOGLE_PLAY_URL'),
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Third Party Services
